@@ -1,0 +1,49 @@
+# My Harness — конфигурация сервера и харнесса
+# ТЗ F7: приоритет источников — CLI-флаги > переменные окружения > этот YAML.
+# Переменные окружения: префикс MH_ (например, MH_SERVER_PORT, MH_MEMORY_WIRE_LIMIT_GIB).
+
+server:
+  host: 127.0.0.1          # 0.0.0.0 для доступа из LAN (осознанно, с ключом API)
+  port: 8456
+  models_dir: ../models    # каталог локальных весов (ТЗ 4.0: только локальные модели)
+  dual_model_mode: false   # ТЗ F1: две модели в памяти одновременно (A/B без перекачивания)
+
+memory:
+  wire_limit_gib: 72       # ~75% от 96 ГБ; переопределяемо (ТЗ §1)
+  weights_limit_gib: 56    # бюджет под веса (влезает пара до ~24B 4-bit каждая)
+  kv_cache_limit_gib: 12   # бюджет под KV-кэш (ТЗ F5)
+  # Проверка свободного места на диске перед загрузкой модели (риск ТЗ §8):
+  min_free_disk_gib: 10
+
+models:
+  primary: null            # путь или имя каталога/файла внутри models_dir
+  secondary: null          # для dual_model_mode
+
+context:
+  max_tokens: 32768        # лимит контекста по умолчанию
+  overflow_policy: truncate  # truncate | error — поведение при превышении (ТЗ F4)
+
+sampling:                  # ТЗ F15: глобальные дефолты; per-model пресеты — ниже
+  temperature: 0.7
+  top_p: 0.95
+  top_k: 40
+  max_tokens: 2048
+  repetition_penalty: 1.0
+  seed: null
+
+presets: {}                # per-model пресеты сэмплинга, пример:
+  # qwen3-8b:
+  #   temperature: 0.6
+  #   top_p: 0.9
+
+logging:
+  level: info              # debug | info | warn | error
+  format: json             # структурированное логирование (ТЗ F6)
+
+metrics:
+  enabled: true            # /metrics в Prometheus-формате (ТЗ F6)
+
+harness:                   # настройки харнесса My Harness (ТЗ 4.2)
+  server_url: http://127.0.0.1:8456/v1
+  reports_dir: ../reports
+  default_dataset: null

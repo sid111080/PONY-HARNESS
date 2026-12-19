@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+
+# Модели и отчёты (большие файлы, не в git)
+models/*
+!models/README.md
+reports/*
+!reports/.gitkeep
+
+# Swift
+.build/
+.swiftpm/
+*.xcodeproj
+DerivedData/
+# ВАЖНО: Package.resolved НЕ игнорируем — фиксируем версии MLX Swift (риск ТЗ §8)
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Артефакты бенчей
+*.log
+.tmp/
