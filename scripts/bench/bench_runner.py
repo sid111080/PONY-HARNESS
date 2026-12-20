@@ -93,14 +93,17 @@ def stream_chat(base_url, payload, api_key=None, timeout=3600):
                 usage = obj["usage"]
             for ch in obj.get("choices") or []:
                 delta = ch.get("delta") or {}
-                content = delta.get("content")
-                if content:
+                # Фиксируем ЛЮБОЙ дельта-текст: и content, и reasoning_content.
+                # Модели с режимом размышлений могут потратить весь max_tokens на
+                # reasoning — иначе first/last не выставляются и метрики ломаются.
+                piece = delta.get("content") or delta.get("reasoning_content") or ""
+                if piece:
                     now = time.perf_counter()
                     if first is None:
                         first = now
                     last = now
                     chunks += 1
-                    text_parts.append(content)
+                    text_parts.append(piece)
     t_end = time.perf_counter()
     tokens = int(usage["completion_tokens"]) if usage and usage.get("completion_tokens") else chunks
     ttft = (first - t0) if first is not None else (t_end - t0)
@@ -160,11 +163,13 @@ def chat_once(args, prompt, stream=True, max_tokens=None, temperature=None):
 # Промпты
 # ---------------------------------------------------------------------------
 
-def make_prompt():
+def make_prompt(no_think=False):
     """Фиксированный промпт с уникальным nonce: prefix cache гарантированно
-    холодный (правило 4), объём вывода стабилен за счёт temperature=0 + max_tokens."""
+    холодный (правило 4), объём вывода стабилен за счёт temperature=0 + max_tokens.
+    no_think: префикс /no_think для чистого профиля (без режима размышлений)."""
     nonce = uuid.uuid4().hex[:8]
-    return ("[nonce " + nonce + "] Напиши связный технический текст (не более 200 слов) "
+    prefix = "/no_think " if no_think else ""
+    return (prefix + "[nonce " + nonce + "] Напиши связный технический текст (не более 200 слов) "
             "на тему: как MoE-архитектуры achieve ускорение инференса за счёт разреженной "
             "активации экспертов. Без заголовков и списков.")
 
@@ -190,10 +195,10 @@ def make_needle_prompt(haystack_tokens):
 
 def bench_single(args, results):
     for _ in range(args.warmup):
-        chat_once(args, make_prompt())
+        chat_once(args, make_prompt(args.no_think))
     metrics_list = []
     for _ in range(args.runs):
-        metrics_list.append(chat_once(args, make_prompt()))
+        metrics_list.append(chat_once(args, make_prompt(args.no_think)))
         if args.cooldown:
             time.sleep(args.cooldown)
     ok = [m for m in metrics_list if not m.get("error")]
@@ -242,7 +247,7 @@ def bench_batches(args, results):
         lock = threading.Lock()
 
         def worker():
-            m = chat_once(args, make_prompt())
+            m = chat_once(args, make_prompt(args.no_think))
             with lock:
                 collected.append(m)
 
@@ -473,6 +478,8 @@ def parse_args(argv=None):
     ap.add_argument("--max-tokens", type=int, default=256)
     ap.add_argument("--temperature", type=float, default=0.0)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--no-think", action="store_true",
+                    help="префикс /no_think в промптах — чистый профиль без размышлений")
     ap.add_argument("--runs", type=int, default=5, help="основных прогонов (медиана)")
     ap.add_argument("--warmup", type=int, default=1, help="прогревочных прогонов (в таблицу не идут)")
     ap.add_argument("--cooldown", type=float, default=2.0, help="пауза между прогонами, s")
