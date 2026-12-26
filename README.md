@@ -128,3 +128,9 @@ MacBook Pro M2 Max, 96 GB unified memory, macOS.
 ## Лицензия
 
 MIT (планируется).
+
+
+## Внешний вид интерфейса
+<p align="center">
+  <img src="ph.PNG" alt="PONY HARNESS MAIN MENU" width="640">
+</p>

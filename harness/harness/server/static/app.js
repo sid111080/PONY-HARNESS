@@ -273,7 +273,34 @@ function newChat() {
 // --- рендер ---
 function renderHistory() {
   chatEl.innerHTML = "";
-  for (const m of history) addBubble(m.role, m.content);
+  for (const m of history) {
+    if (Array.isArray(m.content)) {
+      // user-сообщение с картинкой (скриншот агента): части text + image_path
+      for (const p of m.content) {
+        if (p.type === "text") addBubble(m.role, p.text);
+        else if (p.type === "image_path")
+          addImageCard((p.path || "").split("/").pop(), p.path);
+      }
+    } else {
+      addBubble(m.role, m.content);
+    }
+  }
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function addImageCard(name, path) {
+  const div = document.createElement("div");
+  div.className = "toolcard imgcard";
+  div.innerHTML = '<div class="th"><span class="ti">🖼</span><b></b></div>';
+  div.querySelector("b").textContent = name || "скриншот";
+  const img = document.createElement("img");
+  img.className = "shot";
+  img.loading = "lazy";
+  img.src = "/screenshots/" + encodeURIComponent(name || "");
+  img.onerror = () => img.replaceWith(Object.assign(document.createElement("div"),
+    { className: "targs", textContent: "изображение недоступно: " + (path || "") }));
+  div.appendChild(img);
+  chatEl.appendChild(div);
   chatEl.scrollTop = chatEl.scrollHeight;
 }
 
@@ -467,6 +494,8 @@ async function send() {
           openApprovalModal(d.id, d.name, d.arguments);
         } else if (ev === "tool_result") {
           fillToolResult(d.id, d.name, d.ok, d.output);
+        } else if (ev === "image") {
+          addImageCard(d.name, d.path);
         } else if (ev === "done") {
           if (answerEl) answerEl.classList.remove("streaming");
           else if (d.finish_reason === "length")

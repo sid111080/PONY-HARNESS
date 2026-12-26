@@ -691,6 +691,73 @@ def test_cancel_endpoint(env):
     assert r.status_code == 200
 
 
+def test_screenshot_tool_screen(tmp_path, monkeypatch):
+    from harness.agent.tools import Toolset
+    ts = Toolset(str(tmp_path), shots_dir=str(tmp_path / "shots"))
+
+    def fake_screen(out):
+        out.write_bytes(b"\x89PNG\r\n\x1a\n" + b"0" * 64)
+        return ""
+
+    monkeypatch.setattr(ts, "_capture_screen", fake_screen)
+    out = ts.screenshot(source="screen", path="test shot.png")
+    assert out.startswith("OK:")
+    assert (tmp_path / "shots" / "test_shot.png").exists()  # пробелы → _
+    assert ts.last_screenshot["name"] == "test_shot.png"
+
+
+def test_screenshot_emulator_no_adb(tmp_path, monkeypatch):
+    from harness.agent.tools import Toolset
+    ts = Toolset(str(tmp_path), shots_dir=str(tmp_path / "shots"))
+    monkeypatch.setattr(ts, "_adb_path", lambda: None)
+    out = ts.screenshot(source="emulator")
+    assert out.startswith("ERROR") and "adb" in out
+
+
+def test_agent_stream_screenshot_image_event(tmp_path, monkeypatch):
+    """screenshot → SSE-событие image + user-сообщение с image_path (не base64)."""
+    from harness.agent.loop import Agent
+    from harness.agent.tools import Toolset
+    fb = FakeBackend()
+    fb.tool_calls = [{"name": "screenshot",
+                      "arguments": '{"source": "screen", "path": "shot.png"}'}]
+    fb.reply = "На скриншоте всё видно."
+    ts = Toolset(str(tmp_path), shots_dir=str(tmp_path / "shots"))
+    monkeypatch.setattr(ts, "_capture_screen",
+                        lambda out: (out.write_bytes(b"\x89PNG" + b"x" * 32), "")[1])
+    agent = Agent(FakeRouter(fb), None, toolset=ts, system=None)
+    events = list(agent.stream("сделай скрин", history=[], gate=None))
+    types = [e["type"] for e in events]
+    assert "image" in types and "tool_result" in types
+    im = next(e for e in events if e["type"] == "image")
+    assert im["name"] == "shot.png"
+    done = events[-1]
+    img_msgs = [m for m in done["messages"] if isinstance(m.get("content"), list)
+                and any(p.get("type") == "image_path" for p in m["content"])]
+    assert img_msgs, "в истории должна быть картинка путём (image_path)"
+    # base64 в истории нет — сессия не раздувается
+    assert "base64" not in json.dumps(done["messages"])
+
+
+def test_inflate_images(tmp_path):
+    from harness.backends.openai_compat import OpenAICompat
+    png = tmp_path / "x.png"
+    png.write_bytes(b"\x89PNG" + b"y" * 16)
+    msgs = [{"role": "user", "content": [
+        {"type": "text", "text": "вот скрин"},
+        {"type": "image_path", "path": str(png)}]}]
+    out = OpenAICompat._inflate_images(msgs)
+    part = out[0]["content"][1]
+    assert part["type"] == "image_url"
+    assert part["image_url"]["url"].startswith("data:image/png;base64,")
+    # оригинал не мутирован — сессия остаётся с путём
+    assert msgs[0]["content"][1]["type"] == "image_path"
+    # недоступный путь → текстовая заглушка, без падения
+    msgs2 = [{"role": "user", "content": [{"type": "image_path", "path": "/nope/x.png"}]}]
+    out2 = OpenAICompat._inflate_images(msgs2)
+    assert out2[0]["content"][0]["type"] == "text"
+
+
 def test_chat_tools_mode_smoke(env):
     """tools=true: событие start содержит tools, сессия сохранена (без вызовов тулзов)."""
     client, fb, cfg = env

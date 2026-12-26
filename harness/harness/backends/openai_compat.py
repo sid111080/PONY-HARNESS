@@ -1,7 +1,9 @@
 """Универсальный OpenAI-совместимый адаптер (oMLX, llama-server и всё, у кого /v1)."""
+import base64
 import json
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 from .base import (Backend, BackendError, BackendUnavailable, ChatResult,
                    StreamChunk, ToolCall)
@@ -42,10 +44,42 @@ class OpenAICompat(Backend):
         return [m.get("id", "") for m in data.get("data", []) if m.get("id")]
 
     # --- инференс ---
+    @staticmethod
+    def _inflate_images(messages):
+        """Части {"type": "image_path", "path": …} → data-URL image_url.
+
+        В истории/сессии хранится путь (лёгкий JSON), base64 появляется только
+        в исходящем запросе к модели. oMLX (VLM) принимает OpenAI-формат картинок.
+        Исходный messages не мутируется — сессия остаётся с путями."""
+        out = []
+        for m in messages:
+            c = m.get("content")
+            if isinstance(c, list):
+                parts = []
+                for p in c:
+                    if isinstance(p, dict) and p.get("type") == "image_path" and p.get("path"):
+                        try:
+                            raw = Path(p["path"]).read_bytes()
+                            ext = Path(p["path"]).suffix.lower()
+                            mime = ("image/jpeg" if ext in (".jpg", ".jpeg")
+                                    else "image/png")
+                            parts.append({"type": "image_url",
+                                          "image_url": {"url": "data:%s;base64,%s" % (
+                                              mime, base64.b64encode(raw).decode())}})
+                        except OSError:
+                            parts.append({"type": "text",
+                                          "text": f"[изображение недоступно: {p['path']}]"})
+                    else:
+                        parts.append(p)
+                m = {**m, "content": parts}
+            out.append(m)
+        return out
+
     def chat(self, messages, *, model=None, tools=None, temperature=0.0,
              max_tokens=1024, top_p=None, stream=False, chat_template_kwargs=None,
              thinking_budget=None, **kwargs):
-        payload = {"messages": messages, "temperature": temperature,
+        payload = {"messages": self._inflate_images(messages),
+                   "temperature": temperature,
                    "max_tokens": max_tokens, "stream": stream}
         if top_p is not None:
             payload["top_p"] = float(top_p)

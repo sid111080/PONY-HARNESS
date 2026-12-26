@@ -51,12 +51,15 @@ class Toolset:
     """
 
     def __init__(self, sandbox_root: str, shell_timeout: int = 30,
-                 permissions=None, approver=None):
+                 permissions=None, approver=None, shots_dir=None):
         self.sandbox = Path(sandbox_root).resolve()
         self.shell_timeout = shell_timeout
         self.sandbox.mkdir(parents=True, exist_ok=True)
         self.permissions = permissions or {}
         self.approver = approver
+        # каталог скриншотов (тулз screenshot): веб передаёт смонтированный
+        self.shots = Path(shots_dir).resolve() if shots_dir else self.sandbox / ".screenshots"
+        self.last_screenshot = None  # маркер для Agent.stream: {"name", "path"}
         self.mcp = {}          # full_name -> (client, server_tool_name)
         self.mcp_servers = {}  # server_name -> client
         self._mcp_schemas = {}  # full_name -> OpenAI-схема
@@ -89,6 +92,20 @@ class Toolset:
                                "properties": {"expression": {"type": "string",
                                                               "description": "Например: 17*23+4"}},
                                "required": ["expression"]}}},
+            {"type": "function", "function": {
+                "name": "screenshot",
+                "description": ("Сделать скриншот: экран Android-эмулятора "
+                                "(source='emulator', через adb screencap) или экрана Mac "
+                                "(source='screen'). Снимок увидит пользователь и получит "
+                                "модель для анализа."),
+                "parameters": {"type": "object",
+                               "properties": {
+                                   "source": {"type": "string",
+                                              "enum": ["emulator", "screen"],
+                                              "description": "Источник: emulator — Android-эмулятор, screen — экран Mac"},
+                                   "path": {"type": "string",
+                                            "description": "Имя файла (опционально, по умолчанию авто)"}},
+                               "required": []}}},
             {"type": "function", "function": {
                 "name": "read_file",
                 "description": "Прочитать текстовый файл из песочницы.",
@@ -177,20 +194,94 @@ class Toolset:
         items = sorted(p.iterdir(), key=lambda x: (x.is_file(), x.name))
         return "\n".join(f"{'f' if i.is_file() else 'd'} {i.name}" for i in items[:200]) or "(пусто)"
 
+    def _env(self):
+        """Реальный HOME из pwd, а не из окружения сервера: bash разворачивает ~
+        по $HOME, а Android SDK/emulator ищут $HOME/.android — подменённый HOME
+        ломал поиск AVD («Unknown AVD name» при существующем Pixel_10a,
+        поймано 26.12 в сессии web-2026-12-26-1727)."""
+        return {"HOME": pwd.getpwuid(os.getuid()).pw_dir,
+                **{k: v for k, v in os.environ.items() if k != "HOME"}}
+
     def run_shell(self, command: str) -> str:
-        # Реальный HOME из pwd, а не из окружения сервера: bash разворачивает ~
-        # по $HOME, а Android SDK/emulator ищут $HOME/.android — подменённый HOME
-        # ломал поиск AVD («Unknown AVD name» при существующем Pixel_10a,
-        # поймано 26.12 в сессии web-2026-12-26-1727).
-        env = {**os.environ, "HOME": pwd.getpwuid(os.getuid()).pw_dir}
         try:
             r = subprocess.run(["/bin/bash", "-c", str(command)], cwd=self.sandbox,
-                               env=env, capture_output=True, text=True,
+                               env=self._env(), capture_output=True, text=True,
                                timeout=self.shell_timeout)
             out = (r.stdout or "") + (("\n[stderr]\n" + r.stderr) if r.stderr else "")
             return f"[exit {r.returncode}]\n{out[:8000]}".strip() or f"[exit {r.returncode}] (пусто)"
         except subprocess.TimeoutExpired:
             return f"ERROR: timeout {self.shell_timeout}s"
+
+    # --- скриншоты (эмулятор / экран Mac) ---
+
+    def _adb_path(self):
+        """adb из PATH или из Android SDK (реальный HOME)."""
+        try:
+            r = subprocess.run(
+                ["/bin/bash", "-c",
+                 "command -v adb 2>/dev/null || echo $HOME/Library/Android/sdk/platform-tools/adb"],
+                env=self._env(), capture_output=True, text=True, timeout=10)
+            for line in reversed((r.stdout or "").strip().splitlines()):
+                line = line.strip()
+                if line and os.path.exists(line) and os.access(line, os.X_OK):
+                    return line
+        except Exception:  # noqa: BLE001
+            pass
+        return None
+
+    def _capture_emulator(self, out: Path) -> str:
+        """adb exec-out screencap -p → PNG в stdout → файл. '' если успех."""
+        adb = self._adb_path()
+        if not adb:
+            return ("ERROR: adb не найден (PATH и ~/Library/Android/sdk/platform-tools). "
+                    "Установи Android SDK или используй source='screen'.")
+        r = subprocess.run(
+            ["/bin/bash", "-c", f"'{adb}' devices | awk 'NR>1 && $2==\"device\" {{print $1; exit}}'"],
+            env=self._env(), capture_output=True, text=True, timeout=15)
+        dev = (r.stdout or "").strip()
+        if not dev:
+            return "ERROR: нет подключённых устройств (adb devices пуст) — эмулятор не запущен?"
+        r = subprocess.run([adb, "-s", dev, "exec-out", "screencap", "-p"],
+                           env=self._env(), capture_output=True, timeout=30)
+        if r.returncode != 0 or not r.stdout:
+            return f"ERROR: screencap не удался: {(r.stderr or b'')[:200]!r}"
+        out.write_bytes(r.stdout)
+        return ""
+
+    def _capture_screen(self, out: Path) -> str:
+        """screencapture -x (macOS, без звука). '' если успех."""
+        try:
+            r = subprocess.run(["screencapture", "-x", str(out)],
+                               env=self._env(), capture_output=True, text=True, timeout=30)
+        except FileNotFoundError:
+            return "ERROR: screencapture недоступен (только macOS)"
+        if r.returncode != 0:
+            return f"ERROR: screencapture: {(r.stderr or '').strip()[:200]}"
+        return ""
+
+    def screenshot(self, source: str = "screen", path: str = "") -> str:
+        """Скриншот эмулятора (adb) или экрана Mac. Возвращает OK+путь;
+        Agent.stream по last_screenshot шлёт картинку модели (VLM) и юзеру."""
+        name = str(path or "").strip()
+        if not name:
+            import time as _t
+            name = f"screen_{int(_t.time())}.png"
+        name = Path(name).name  # только имя файла — без path traversal
+        name = "".join(c if c.isalnum() or c in ".-_" else "_" for c in name)
+        if not name.lower().endswith(".png"):
+            name += ".png"
+        out = self.shots / name
+        try:
+            self.shots.mkdir(parents=True, exist_ok=True)
+        except OSError as e:
+            return f"ERROR: не создан каталог скриншотов: {e}"
+        err = self._capture_emulator(out) if str(source) == "emulator" else self._capture_screen(out)
+        if err:
+            return err
+        if not out.exists() or out.stat().st_size == 0:
+            return "ERROR: скриншот пустой (проверь разрешения macOS на запись экрана?)"
+        self.last_screenshot = {"name": name, "path": str(out)}
+        return f"OK: скриншот сохранён: {out}"
 
     def edit_file(self, path: str, old_string: str, new_string: str) -> str:
         p = self._resolve(path)

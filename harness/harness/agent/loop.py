@@ -220,6 +220,23 @@ class Agent:
                        "output": str(out)[:2000]}
                 messages.append({"role": "tool", "tool_call_id": tc.id,
                                  "content": str(out)})
+                # screenshot: картинка — модели (VLM) user-сообщением с частью
+                # image_path, юзеру — SSE-событием image. В истории хранится
+                # путь (лёгкий), base64 собирается только при отправке модели
+                # (openai_compat._inflate_images) — сессия не раздувается.
+                if tc.name == "screenshot" and self.toolset and not reason \
+                        and getattr(self.toolset, "last_screenshot", None):
+                    shot = self.toolset.last_screenshot
+                    self.toolset.last_screenshot = None
+                    yield {"type": "image", "name": shot["name"], "path": shot["path"]}
+                    messages.append({
+                        "role": "user",
+                        "content": [
+                            {"type": "text",
+                             "text": f"Скриншот ({shot['name']}) из инструмента screenshot:"},
+                            {"type": "image_path", "path": shot["path"]},
+                        ],
+                    })
         if steps >= self.max_steps and result.tool_calls:
             result.finish_reason = result.finish_reason or "max_steps"
         if not getattr(result, "metrics", None) and getattr(result, "usage", None) \

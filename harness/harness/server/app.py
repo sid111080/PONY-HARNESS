@@ -65,9 +65,13 @@ SYSTEM_PROMPT = (
 # (поймано 26.12 в живом тесте: steps=1, ни одного tool_call).
 AGENT_SYSTEM_PROMPT = SYSTEM_PROMPT + (
     " У тебя есть инструменты: list_dir (каталог), read_file (файл), write_file, "
-    "edit_file, search (поиск), run_shell (команды), calculator. "
+    "edit_file, search (поиск), run_shell (команды), calculator, screenshot. "
     "Чтобы посмотреть содержимое каталога — сразу вызови list_dir; "
     "чтобы прочитать файл — read_file. "
+    "Чтобы сделать скриншот Android-эмулятора — screenshot(source='emulator'); "
+    "экрана Mac — screenshot(source='screen'). Скриншот сразу увидишь ты сам "
+    "(картинка придёт следующим сообщением) и сможешь его проанализировать — "
+    "ничего скачивать и устанавливать не нужно. "
     "НИКОГДА не пиши команды текстом и не проси пользователя выполнить их сам — "
     "вызывай нужный инструмент сразу. Действуй, а не рассказывай."
 )
@@ -136,6 +140,12 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         return response
 
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
+
+    # скриншоты агента (тулз screenshot): смонтированный каталог + путь для Toolset
+    shots_dir = srv.get("screenshots_dir") or str(
+        Path(__file__).resolve().parents[2] / "screenshots")
+    Path(shots_dir).mkdir(parents=True, exist_ok=True)
+    app.mount("/screenshots", StaticFiles(directory=shots_dir), name="screenshots")
 
     # --- страницы и статус ---
 
@@ -500,7 +510,8 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                         except Exception:
                             pass
                     perms = {**(cfg.data.get("permissions") or {}), "allow": live_allow}
-                    toolset = Toolset(pwd.getpwuid(os.getuid()).pw_dir, permissions=perms)
+                    toolset = Toolset(pwd.getpwuid(os.getuid()).pw_dir,
+                                      permissions=perms, shots_dir=shots_dir)
                     agent = Agent(router, cfg, toolset=toolset,
                                   system=AGENT_SYSTEM_PROMPT)
                     for sev in agent.stream(message, model=model,
@@ -529,6 +540,9 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                             yield event("tool_result", {"id": sev["id"], "name": sev["name"],
                                                         "ok": sev["ok"],
                                                         "output": sev["output"]})
+                        elif t == "image":
+                            # скриншот агента: картинка в чат (src=/screenshots/<name>)
+                            yield event("image", {"name": sev["name"], "path": sev["path"]})
                         elif t == "done":
                             finish = sev["result"].finish_reason or ""
                             usage = sev["result"].usage or {}
