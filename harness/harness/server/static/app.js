@@ -145,23 +145,122 @@ async function srvAction(action) {
 }
 
 // --- доктор ---
-async function showDoctor() {
-  const modal = $("modal"), body = $("doctor-body"), sum = $("doctor-summary");
-  modal.classList.remove("hidden");
-  body.innerHTML = "<div class='hint'>диагностика…</div>";
-  sum.textContent = "";
+// --- инлайн «Доктор»/«Модели»: nav-кнопки + панели внизу сайдбара (макет) ---
+function navToggle(which) {
+  const doc = which === "doctor";
+  $("nav-doctor").classList.toggle("on", doc);
+  $("nav-models").classList.toggle("on", !doc);
+  $("docpanel").classList.toggle("show", doc);
+  $("modpanel").classList.toggle("show", !doc);
+  if (doc) renderDoctor(); else renderModPanel();
+}
+
+async function renderDoctor() {
+  const box = $("docpanel");
+  box.textContent = "";
+  const note = document.createElement("div");
+  note.className = "note";
+  note.textContent = "диагностика…";
+  box.appendChild(note);
   try {
     const d = await fetch("/api/doctor").then((x) => x.json());
-    body.innerHTML = "";
-    for (const c of d.checks) {
+    const list = d.checks || [];
+    const bad = list.filter((c) => c.status !== "OK");
+    box.textContent = "";
+    const sum = document.createElement("div");
+    sum.className = "m";
+    const s1 = document.createElement("span");
+    s1.className = "nm";
+    s1.textContent = bad.length ? "требуют внимания" : "проверка пройдена";
+    const s2 = document.createElement("span");
+    s2.className = "val " + (bad.length ? "doc-warn" : "doc-ok");
+    s2.textContent = (list.length - bad.length) + "/" + list.length;
+    sum.appendChild(s1); sum.appendChild(s2);
+    box.appendChild(sum);
+    const shown = bad.length ? bad.slice(0, 4) : list.filter((c) => c.status === "OK").slice(0, 2);
+    for (const c of shown) {
       const row = document.createElement("div");
-      row.className = "check " + c.status.toLowerCase();
-      row.innerHTML = "<b>[" + c.status + "]</b> " + c.msg + (c.hint ? " <span class='hint'>— " + c.hint + "</span>" : "");
-      body.appendChild(row);
+      row.className = "m";
+      const a = document.createElement("span");
+      a.className = "nm";
+      a.textContent = c.msg + (c.hint ? " — " + c.hint : "");
+      const b = document.createElement("span");
+      b.className = "val " + (c.status === "OK" ? "doc-ok" : c.status === "WARN" ? "doc-warn" : "doc-fail");
+      b.textContent = c.status;
+      row.appendChild(a); row.appendChild(b);
+      box.appendChild(row);
     }
-    sum.textContent = d.bad === 0 ? "всё в порядке" : d.bad + " пункт(ов) требуют внимания";
+    const rf = document.createElement("div");
+    rf.className = "m";
+    const btn = document.createElement("button");
+    btn.textContent = "↻ перепроверить";
+    btn.addEventListener("click", renderDoctor);
+    rf.appendChild(btn);
+    box.appendChild(rf);
   } catch (e) {
-    body.innerHTML = "<div class='error'>ошибка: " + e + "</div>";
+    box.textContent = "";
+    const er = document.createElement("div");
+    er.className = "error";
+    er.textContent = "ошибка: " + e;
+    box.appendChild(er);
+  }
+}
+
+async function renderModPanel() {
+  const box = $("modpanel");
+  box.textContent = "";
+  const note = document.createElement("div");
+  note.className = "note";
+  note.textContent = "…";
+  box.appendChild(note);
+  try {
+    const [md, st] = await Promise.all([
+      fetch("/api/models").then((x) => x.json()),
+      fetch("/api/server/status").then((x) => x.json()),
+    ]);
+    const loadedMap = {}, sizeMap = {};
+    for (const m of st.models || []) { loadedMap[m.id] = !!m.loaded; sizeMap[m.id] = m.size_gb; }
+    box.textContent = "";
+    const models = md.models || [];
+    if (!models.length) {
+      const e0 = document.createElement("div");
+      e0.className = "note";
+      e0.textContent = "моделей нет";
+      box.appendChild(e0);
+    }
+    for (const m of models) {
+      const row = document.createElement("div");
+      row.className = "m";
+      const nm = document.createElement("span");
+      nm.className = "nm";
+      nm.textContent = m.id.replace("-MLX-4bit", "") + (loadedMap[m.id] ? " ●" : "");
+      const val = document.createElement("span");
+      val.className = "val";
+      val.textContent = sizeMap[m.id] ? sizeMap[m.id] + "GB" : "—";
+      const btn = document.createElement("button");
+      if (loadedMap[m.id]) {
+        btn.textContent = "⏏ выгрузить";
+        btn.addEventListener("click", () => modelAction(m.id, "unload", btn));
+      } else {
+        btn.textContent = "⬆ загрузить";
+        btn.addEventListener("click", () => modelAction(m.id, "load", btn));
+      }
+      row.appendChild(nm); row.appendChild(val); row.appendChild(btn);
+      box.appendChild(row);
+    }
+    const hfRow = document.createElement("div");
+    hfRow.className = "m";
+    const hfBtn = document.createElement("button");
+    hfBtn.textContent = "+ скачать с HF";
+    hfBtn.addEventListener("click", () => { hfClose(); hfOpen("hf"); });
+    hfRow.appendChild(hfBtn);
+    box.appendChild(hfRow);
+  } catch (e) {
+    box.textContent = "";
+    const er = document.createElement("div");
+    er.className = "error";
+    er.textContent = "ошибка: " + e;
+    box.appendChild(er);
   }
 }
 
@@ -339,9 +438,9 @@ let hfTimer = null;
 
 let currentDirs = [];
 
-function hfOpen() {
+function hfOpen(tab) {
   $("hf-modal").classList.remove("hidden");
-  hfSwitchTab("local");  // по умолчанию — локальные модели
+  hfSwitchTab(tab || "local");  // из панели «Модели» приходят сразу на вкладку HF
   clearInterval(hfTimer);
   hfTimer = setInterval(hfTasks, 3000);
 }
@@ -467,6 +566,7 @@ async function modelAction(id, action, btn) {
   } finally {
     hfLocal();
     refreshServerStatus();
+    if ($("modpanel").classList.contains("show")) renderModPanel();
   }
 }
 
@@ -563,8 +663,8 @@ for (const id of ["temperature", "max-tokens", "top-p"]) {
 $("auto-route").addEventListener("change", () => { applyAutoRouteUI(); scheduleSaveParams(); });
 $("srv-start").addEventListener("click", () => srvAction("start"));
 $("srv-stop").addEventListener("click", () => srvAction("stop"));
-$("doctor-btn").addEventListener("click", showDoctor);
-$("hf-btn").addEventListener("click", hfOpen);
+$("nav-doctor").addEventListener("click", () => navToggle("doctor"));
+$("nav-models").addEventListener("click", () => navToggle("models"));
 $("hf-close").addEventListener("click", hfClose);
 $("hf-search-btn").addEventListener("click", hfSearch);
 $("hf-q").addEventListener("keydown", (e) => { if (e.key === "Enter") hfSearch(); });
@@ -576,8 +676,6 @@ $("tab-btn-hf").addEventListener("click", () => hfSwitchTab("hf"));
 $("dirs-refresh").addEventListener("click", refreshDirs);
 $("dir-add").addEventListener("click", dirAdd);
 $("new-dir").addEventListener("keydown", (e) => { if (e.key === "Enter") dirAdd(); });
-$("modal-close").addEventListener("click", () => $("modal").classList.add("hidden"));
-$("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").classList.add("hidden"); });
 
 loadParams();
 refreshStatus();
