@@ -3,7 +3,7 @@ import json
 import re
 
 from ..backends.base import ChatResult, ToolCall
-from .compress import compress
+from .compress import compress, estimate_tokens
 
 
 # --- псевдовызовы тулзов текстом (страховка агентской петли) ---
@@ -73,7 +73,7 @@ def consume_stream(chunks, on_chunk=None) -> ChatResult:
 
 class Agent:
     def __init__(self, router, cfg=None, toolset=None, system=None, max_steps=None,
-                 summarizer=None):
+                 summarizer=None, ctx_window_fn=None):
         self.router = router
         a = (cfg.agent if cfg else {}) or {}
         self.max_steps = max_steps or a.get("max_steps", 16)
@@ -82,8 +82,67 @@ class Agent:
         # Этап 4: компрессия контекста + история диалога
         self.ctx_budget = a.get("context_budget_tokens") or 0
         self.ctx_keep_recent = a.get("compress_keep_recent", 6)
+        # Фаза 2 (PLAN §3.1/§4.2): триггер компакции — доля окна модели (oMLX admin
+        # model_context_length через ctx_window_fn); окно неизвестно (oMLX выключен)
+        # — откат к фиксированному context_budget_tokens.
+        self.compress_frac = a.get("compress_threshold_frac", 0.8)
+        self.ctx_window_fn = ctx_window_fn
         self.summarizer = summarizer
         self.messages = []  # история диалога (без system)
+
+    # --- Фаза 2: rolling context window (компакция + инварианты) ---
+    def _compress_threshold(self, mid):
+        """Доля окна модели (PLAN §4.2, по умолчанию 80%); окно неизвестно — фикс. ctx_budget."""
+        win = 0
+        if self.ctx_window_fn:
+            try:
+                win = self.ctx_window_fn(mid) or 0
+            except Exception:
+                win = 0
+        if win:
+            return max(1024, int(win * self.compress_frac))
+        return self.ctx_budget
+
+    def _summarize(self, text, b=None, mid=None):
+        """Саммари старых turn'ов. Приоритет: summarizer (2B, дешёвый/resident) ->
+        текущая модель -> обрезка. Не бросает: сбой компакции не должен ронять петлю
+        (худой саммари лучше ERROR-события и обрыва сессии)."""
+        if self.summarizer:
+            try:
+                out = self.summarizer(text)
+                if out:
+                    return out
+            except Exception:
+                pass
+        if b is not None:
+            try:
+                r = b.chat([{"role": "user", "content": text}], model=mid,
+                           temperature=0.0, max_tokens=512,
+                           chat_template_kwargs={"enable_thinking": False})
+                if r.content:
+                    return r.content
+            except Exception:
+                pass
+        return text[:1500] + "\n[…обрезано: саммаризатор недоступен]"
+
+    def _maybe_compress(self, messages, mid, b=None, verbose=False):
+        """-> (messages, compressed: bool, info|None). Единственная легальная
+        перезапись истории (append-only, PLAN §4.1): если estimate_tokens > порога —
+        средние turn'ы заменяются саммари. До первого вызова модели покрывает также
+        инвариант §4.3 (загруженная сессия крупнее окна)."""
+        threshold = self._compress_threshold(mid)
+        if not threshold:
+            return messages, False, None
+        est = estimate_tokens(messages)
+        if est <= threshold:
+            return messages, False, None
+        new, did = compress(messages, threshold,
+                            lambda t: self._summarize(t, b, mid),
+                            self.ctx_keep_recent, verbose=verbose)
+        if not did:
+            return messages, False, None
+        return new, True, {"before": est, "after": estimate_tokens(new),
+                           "threshold": threshold}
 
     def run(self, user_message, *, backend=None, model=None, tools=True,
             temperature=0.0, max_tokens=1024, stream=True, on_chunk=None,
@@ -102,17 +161,9 @@ class Agent:
         b, mid = self.router.resolve(backend=backend, model=model)
         result = ChatResult()
         for step in range(self.max_steps):
-            # Этап 4: компрессия контекста — при превышении бюджета средние turn'ы -> саммари
-            if self.ctx_budget:
-                def summarize(text, _b=b, _mid=mid):
-                    if self.summarizer:
-                        return self.summarizer(text)
-                    r = _b.chat([{"role": "user", "content": text}], model=_mid,
-                                temperature=0.0, max_tokens=512,
-                                chat_template_kwargs={"enable_thinking": False})
-                    return r.content
-                messages, _ = compress(messages, self.ctx_budget, summarize,
-                                       self.ctx_keep_recent, verbose=verbose)
+            # Фаза 2: rolling context — при est > порога (80% окна) средние turn'ы -> саммари (2B)
+            messages, _did, _info = self._maybe_compress(messages, mid, b=b,
+                                                         verbose=verbose)
             if verbose:
                 print(f"[step {step + 1}] {b.name}/{mid}", flush=True)
             if stream:
@@ -167,8 +218,10 @@ class Agent:
           {"type": "tool_result", "id", "name", "ok", "output"}
           {"type": "done", "result": ChatResult, "messages": […], "steps": n}
 
-        Контракт: append-only; компакция тут сознательно НЕ делается — отдельный
-        этап фазы 2 (rolling context window). gate — ApprovalGate: тулзы с
+        Контракт: append-only; единственная перезапись истории — явная компакция
+        (фаза 2, rolling context window): при estimate_tokens > 80% окна модели
+        средние turn'ы заменяются саммари 2B (событие compaction клиенту).
+        gate — ApprovalGate: тулзы с
         needs_confirmation идут через решение пользователя; «Всегда» персистит
         вызывающий (POST /api/approval пишет permissions.allow в config), а не петля.
         """
@@ -186,8 +239,29 @@ class Agent:
             steps += 1
             result = ChatResult()
             parts = {}
+            # Фаза 2 (PLAN §3.1/§4.2-4.3): rolling context — при est > 80% окна
+            # сжимаем старые turn'ы (саммари 2B). До первого вызова модели это же
+            # покрывает инвариант «загруженная сессия крупнее окна» (§4.3).
+            messages, did_comp, comp_info = self._maybe_compress(messages, mid, b=b)
+            if did_comp:
+                yield {"type": "compaction", "before": comp_info["before"],
+                       "after": comp_info["after"], "threshold": comp_info["threshold"]}
+            # Инвариант max_tokens (PLAN §4.4): промпт + генерация <= окно с запасом.
+            # Считается заново на каждом шаге (не копится), никогда не клампит в 1
+            # (урок dsh §19): если места нет — оставляем как есть, oMLX терпит
+            # превышение окна (FINDINGS §20), а компакция выше уже уменьшила est.
+            eff_max = max_tokens
+            if self.ctx_window_fn:
+                try:
+                    win = self.ctx_window_fn(mid) or 0
+                except Exception:
+                    win = 0
+                if win:
+                    room = win - estimate_tokens(messages)
+                    if room > 256:
+                        eff_max = min(max_tokens, room)
             it = b.chat(messages, model=mid, tools=schemas, temperature=temperature,
-                        max_tokens=max_tokens, top_p=top_p, stream=True,
+                        max_tokens=eff_max, top_p=top_p, stream=True,
                         chat_template_kwargs=ctk, thinking_budget=thinking_budget)
             for ch in it:
                 if ch.content:

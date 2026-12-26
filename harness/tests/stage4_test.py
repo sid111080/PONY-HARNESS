@@ -57,7 +57,7 @@ def t_session():
     msgs = [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}]
     store.save("t1", msgs)
     assert store.load("t1") == msgs
-    assert any(name == "t1" for name, _, _ in store.list())
+    assert any(name == "t1" for name, _, _, _ in store.list())  # list() -> (name, ts, count, title)
 
 
 def t_compress():

@@ -85,6 +85,26 @@ AGENT_SYSTEM_PROMPT = SYSTEM_PROMPT + (
 )
 
 
+def make_summarizer(router, cfg):
+    """Саммаризатор для компакции (PLAN §3.1): лёгкая модель (2B, resident в памяти —
+    FINDINGS §20), а не основная. В конфиге нет — auto_route.light_model, дальше —
+    Qwen3.5-2B. Исключения тут не ловятся: у Agent._summarize есть цепочка откатов
+    (текущая модель -> обрезка), сбой саммари не должен ронять агентскую петлю."""
+    a = (cfg.agent if cfg else {}) or {}
+    smodel = (a.get("summarizer_model")
+              or ((cfg.auto_route if cfg else {}) or {}).get("light_model")
+              or "Qwen3.5-2B-MLX-4bit")
+
+    def summarize(text):
+        b, mid = router.resolve(model=smodel)
+        r = b.chat([{"role": "user", "content": text}], model=mid,
+                   temperature=0.0, max_tokens=1024,
+                   chat_template_kwargs={"enable_thinking": False})
+        return r.content or ""
+
+    return summarize
+
+
 def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
     cfg = cfg or Config.load()
     srv = cfg.data.get("server", {}) or {}
@@ -609,7 +629,9 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                     toolset = Toolset(pwd.getpwuid(os.getuid()).pw_dir,
                                       permissions=perms, shots_dir=shots_dir)
                     agent = Agent(router, cfg, toolset=toolset,
-                                  system=AGENT_SYSTEM_PROMPT)
+                                  system=AGENT_SYSTEM_PROMPT,
+                                  summarizer=make_summarizer(router, cfg),
+                                  ctx_window_fn=ctx_window)
                     # user_content (текст + вложения) вместо голого message — иначе
                     # attachments теряются в агентском режиме
                     agent_user = user_content[0]["text"] if (len(user_content) == 1
@@ -644,6 +666,11 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                         elif t == "image":
                             # скриншот агента: картинка в чат (src=/screenshots/<name>)
                             yield event("image", {"name": sev["name"], "path": sev["path"]})
+                        elif t == "compaction":
+                            # rolling context (PLAN §3.1): старые turn'ы заменены саммари 2B
+                            yield event("compaction", {"before": sev["before"],
+                                                       "after": sev["after"],
+                                                       "threshold": sev["threshold"]})
                         elif t == "done":
                             finish = sev["result"].finish_reason or ""
                             usage = sev["result"].usage or {}

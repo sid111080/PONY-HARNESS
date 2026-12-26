@@ -989,3 +989,123 @@ def test_chat_tools_mode_smoke(env):
     roles = [m["role"] for m in saved["messages"]]
     assert roles == ["user", "assistant"]
     assert "always_allow" in saved["meta"]  # per-session разрешения в meta
+
+
+# --- Компакция (фаза 2: rolling context window, PLAN §3.1/§4) ---
+
+def _agent_cfg(**over):
+    from harness.config import Config
+    a = {"max_steps": 5, "context_budget_tokens": 24000,
+         "compress_keep_recent": 4, "compress_threshold_frac": 0.8}
+    a.update(over)
+    return Config({"agent": a})
+
+
+def test_compress_threshold_window_and_fallback():
+    """§4.2: порог = доля окна модели; окно неизвестно — откат к ctx_budget."""
+    from harness.agent.loop import Agent
+    a1 = Agent(FakeRouter(FakeBackend()), _agent_cfg(), ctx_window_fn=lambda mid: 128000)
+    assert a1._compress_threshold("Fake-7B") == int(128000 * 0.8)  # 102400
+    a2 = Agent(FakeRouter(FakeBackend()), _agent_cfg(), ctx_window_fn=lambda mid: 0)
+    assert a2._compress_threshold("Fake-7B") == 24000  # окно неизвестно -> бюджет
+    a3 = Agent(FakeRouter(FakeBackend()), _agent_cfg())  # ctx_window_fn вовсе нет
+    assert a3._compress_threshold("Fake-7B") == 24000
+
+
+def test_maybe_compress_fires_and_summarizes():
+    from harness.agent.loop import Agent
+    agent = Agent(FakeRouter(FakeBackend()), _agent_cfg(compress_threshold_frac=0.01),
+                  ctx_window_fn=lambda mid: 2000,
+                  summarizer=lambda text: "SUMMARY: old turns")
+    big = "x" * 8000  # ~2000 токенов на сообщение
+    msgs = [{"role": "system", "content": "sys"}]
+    for i in range(6):
+        msgs.append({"role": "user", "content": f"q{i} " + big})
+        msgs.append({"role": "assistant", "content": f"a{i} " + big})
+    msgs.append({"role": "user", "content": "последний вопрос"})
+    new, did, info = agent._maybe_compress(msgs, "Fake-7B")
+    assert did, "компакция должна сработать (est > порога)"
+    assert info["before"] > info["after"]
+    assert info["threshold"] == 1024  # max(1024, 2000*0.01=20) — пол защиты
+    joined = " ".join(str(m.get("content")) for m in new)
+    assert "SUMMARY" in joined
+    assert any("последний вопрос" in str(m.get("content", "")) for m in new)  # keep_recent
+
+
+def test_maybe_compress_noop_when_small():
+    from harness.agent.loop import Agent
+    agent = Agent(FakeRouter(FakeBackend()), _agent_cfg(),
+                  ctx_window_fn=lambda mid: 128000, summarizer=lambda t: "S")
+    msgs = [{"role": "user", "content": "hi"}]
+    new, did, info = agent._maybe_compress(msgs, "Fake-7B")
+    assert not did and info is None and new is msgs
+
+
+def test_summarize_fallback_chain():
+    """summarizer (2B) -> текущая модель -> обрезка. Не бросает исключений."""
+    from harness.agent.loop import Agent
+
+    def boom(text):
+        raise RuntimeError("2B недоступна")
+
+    fb = FakeBackend()
+    fb.reply = "FROM_MODEL"
+    a1 = Agent(FakeRouter(FakeBackend()), _agent_cfg(), summarizer=lambda t: "FROM_SUMMARIZER")
+    assert a1._summarize("text") == "FROM_SUMMARIZER"
+    a2 = Agent(FakeRouter(fb), _agent_cfg(), summarizer=boom)  # саммаризатор падает
+    assert a2._summarize("text", b=fb, mid="Fake-7B") == "FROM_MODEL"
+    a3 = Agent(FakeRouter(FakeBackend()), _agent_cfg(), summarizer=None)  # ничего нет
+    out = a3._summarize("y" * 5000, b=None, mid=None)
+    assert "обрезано" in out and len(out) < 5000
+
+
+def test_stream_emits_compaction_and_completes():
+    """Приёмка (§3.1): сессия проходит точку компакции и доживает до done."""
+    from harness.agent.loop import Agent
+    fb = FakeBackend()
+    fb.reply = "финальный ответ."
+    agent = Agent(FakeRouter(fb), _agent_cfg(compress_threshold_frac=0.01),
+                  toolset=None, system=None,
+                  ctx_window_fn=lambda mid: 2000,
+                  summarizer=lambda text: "SUMMARY")
+    history = []
+    for i in range(5):
+        history.append({"role": "user", "content": "q " + "x" * 3000})
+        history.append({"role": "assistant", "content": "a " + "x" * 3000})
+    events = list(agent.stream("продолжи", history=history, gate=None))
+    types = [e["type"] for e in events]
+    assert "compaction" in types, "должно появиться событие compaction"
+    assert types[-1] == "done", "сессия должна дожить до done (не оборваться)"
+    comp = next(e for e in events if e["type"] == "compaction")
+    assert comp["before"] > comp["after"] and comp["threshold"] >= 1024
+    joined = " ".join(str(m.get("content")) for m in events[-1]["messages"])
+    assert "SUMMARY" in joined  # старые turn'ы заменены саммари
+
+
+def test_max_tokens_clamped_not_one():
+    """Инвариант §4.4: max_tokens клампится окном, но никогда не в 1 (урок dsh §19)."""
+    from harness.agent.loop import Agent
+    fb = FakeBackend()
+    fb.reply = "ok"
+    agent = Agent(FakeRouter(fb), _agent_cfg(compress_threshold_frac=0.99),
+                  toolset=None, system=None,
+                  ctx_window_fn=lambda mid: 3000,
+                  summarizer=lambda t: "S")
+    history = [{"role": "user", "content": "q " + "x" * 4000},
+               {"role": "assistant", "content": "a " + "x" * 2000}]
+    list(agent.stream("go", history=history, gate=None, max_tokens=99999))
+    calls = [c for c in fb.calls if c.get("stream")]
+    assert calls, "модель должна быть вызвана"
+    mt = calls[0]["max_tokens"]
+    assert mt > 1, "max_tokens не должен клампиться в 1 (dsh §19)"
+    assert mt <= 3000, "max_tokens не должен превышать окно"
+
+
+def test_make_summarizer_uses_configured_model():
+    """summarizer_model из конфига важнее auto_route.light_model."""
+    from harness.server.app import make_summarizer
+    fb = FakeBackend()
+    cfg = Config({"agent": {"summarizer_model": "Fake-2B"},
+                  "auto_route": {"light_model": "Fake-7B"}})
+    make_summarizer(FakeRouter(fb), cfg)("text")
+    assert fb.calls[-1]["model"] == "Fake-2B"

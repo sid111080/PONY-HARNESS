@@ -410,6 +410,15 @@ function addError(text) {
   chatEl.scrollTop = chatEl.scrollHeight;
 }
 
+function addNotice(text) {
+  const div = document.createElement("div");
+  div.style.cssText = "margin:6px 0;padding:6px 10px;border-left:3px solid #6b7cff;" +
+    "background:rgba(107,124,255,0.08);border-radius:6px;color:#aab4d8;font-size:13px;";
+  div.textContent = text;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
 // --- агентский режим (фаза 2): карточки инструментов и подтверждения ---
 let agentMode = localStorage.getItem("pony-agent") === "1";
 const toolCards = new Map();  // approval/tool id -> карточка
@@ -670,6 +679,10 @@ async function send() {
         } else if (ev === "image") {
           // скриншот агента (пользовательские вложения рисуются локально при отправке)
           addImageCard(d.name, d.path, "🖼 скриншот агента");
+        } else if (ev === "compaction") {
+          // rolling context (PLAN §3.1): старые ходы заменены саммари 2B
+          addNotice("📦 Контекст сжат: ~" + d.before + " → ~" + d.after +
+                    " токенов (порог " + d.threshold + ") — старые ходы → саммари");
         } else if (ev === "done") {
           if (answerEl) answerEl.classList.remove("streaming");
           else if (d.finish_reason === "length")
