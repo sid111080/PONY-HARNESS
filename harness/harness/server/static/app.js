@@ -325,6 +325,90 @@ async function send() {
   }
 }
 
+// --- model manager (HF через oMLX admin API) ---
+let hfTimer = null;
+
+function hfOpen() {
+  $("hf-modal").classList.remove("hidden");
+  hfTasks();
+  clearInterval(hfTimer);
+  hfTimer = setInterval(hfTasks, 3000);
+}
+
+function hfClose() {
+  $("hf-modal").classList.add("hidden");
+  clearInterval(hfTimer);
+}
+
+async function hfSearch() {
+  const box = $("hf-results");
+  box.innerHTML = "<div class='hint'>ищу на Hugging Face…</div>";
+  const q = encodeURIComponent($("hf-q").value.trim());
+  const mlx = $("hf-mlx").checked;
+  try {
+    const r = await fetch(`/api/hf/search?q=${q}&limit=20&mlx_only=${mlx}`);
+    const d = await r.json();
+    if (!r.ok) { box.innerHTML = "<div class='error'>" + (d.error || r.status) + "</div>"; return; }
+    const items = d.results || d.models || (Array.isArray(d) ? d : []);
+    if (!items.length) { box.innerHTML = "<div class='hint'>ничего не найдено</div>"; return; }
+    box.innerHTML = "";
+    for (const it of items) {
+      const id = it.repo_id || it.id || it.modelId || it.model_id || JSON.stringify(it).slice(0, 60);
+      const size = it.size || it.total_size || it.size_on_disk || 0;
+      const row = document.createElement("div");
+      row.className = "hf-row";
+      const sizeTxt = size ? " · " + (size / 1e9).toFixed(1) + " GB" : "";
+      row.innerHTML = "<span class='hf-id'></span><span class='hint'></span>";
+      row.querySelector(".hf-id").textContent = id;
+      row.querySelector(".hint").textContent = sizeTxt;
+      const btn = document.createElement("button");
+      btn.textContent = "↓ Скачать";
+      btn.onclick = () => hfDownload(id, btn);
+      row.appendChild(btn);
+      box.appendChild(row);
+    }
+  } catch (e) {
+    box.innerHTML = "<div class='error'>ошибка: " + e + "</div>";
+  }
+}
+
+async function hfDownload(repoId, btn) {
+  if (btn) { btn.disabled = true; btn.textContent = "…"; }
+  try {
+    const r = await fetch("/api/hf/download", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ repo_id: repoId }),
+    });
+    const d = await r.json();
+    if (!r.ok) { alert(d.error || ("HTTP " + r.status)); }
+    hfTasks();
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "↓ Скачать"; }
+  }
+}
+
+async function hfTasks() {
+  const box = $("hf-tasks");
+  try {
+    const r = await fetch("/api/hf/tasks");
+    const d = await r.json();
+    if (!r.ok) { box.innerHTML = "<div class='hint'>" + (d.error || r.status) + "</div>"; return; }
+    const tasks = d.tasks || (Array.isArray(d) ? d : []);
+    if (!tasks.length) { box.innerHTML = "<div class='hint'>загрузок нет</div>"; return; }
+    box.innerHTML = "";
+    for (const t of tasks) {
+      const row = document.createElement("div");
+      row.className = "hf-row";
+      const id = t.repo_id || t.id || t.model_id || "?";
+      const prog = t.progress != null ? " · " + Math.round(t.progress) + "%" : "";
+      row.innerHTML = "<span class='hf-id'></span><span class='hint'></span>";
+      row.querySelector(".hf-id").textContent = id;
+      row.querySelector(".hint").textContent = (t.status || "") + prog;
+      box.appendChild(row);
+    }
+  } catch { /* модалка закрыта — не мешаем */ }
+}
+
 // --- wire-up ---
 $("composer").addEventListener("submit", (e) => { e.preventDefault(); send(); });
 inputEl.addEventListener("keydown", (e) => {
@@ -339,6 +423,12 @@ $("auto-route").addEventListener("change", () => { applyAutoRouteUI(); scheduleS
 $("srv-start").addEventListener("click", () => srvAction("start"));
 $("srv-stop").addEventListener("click", () => srvAction("stop"));
 $("doctor-btn").addEventListener("click", showDoctor);
+$("hf-btn").addEventListener("click", hfOpen);
+$("hf-close").addEventListener("click", hfClose);
+$("hf-search-btn").addEventListener("click", hfSearch);
+$("hf-q").addEventListener("keydown", (e) => { if (e.key === "Enter") hfSearch(); });
+$("hf-refresh").addEventListener("click", hfTasks);
+$("hf-modal").addEventListener("click", (e) => { if (e.target === $("hf-modal")) hfClose(); });
 $("modal-close").addEventListener("click", () => $("modal").classList.add("hidden"));
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").classList.add("hidden"); });
 

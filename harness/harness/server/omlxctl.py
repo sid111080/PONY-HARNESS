@@ -63,10 +63,15 @@ def start(base_url: str, log_path: str | None = None) -> dict:
     cmd = [c.replace("~", str(home)) if c.startswith("~") else c for c in cmd]
     log = Path(log_path) if log_path else home / ".omlx" / "logs" / "omlx_serve_ui.log"
     log.parent.mkdir(parents=True, exist_ok=True)
-    # Чистое окружение для ребёнка: PYTHONPATH с "." или относительными путями
-    # от родительского cwd может затенить пакет omlx каталогом-репозиторием
-    # (namespace package без __init__.py → ImportError __version__; замерено 26.12)
-    env = {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+    # Чистое окружение для ребёнка:
+    # - PYTHONPATH с "."/относительными путями может затенить пакет omlx
+    #   каталогом-репозиторием (namespace package → ImportError __version__;
+    #   замерено 26.12);
+    # - HOME фиксируем системным: oMLX резолвит .omlx (settings, model_settings,
+    #   stats) по $HOME — без фикса инстанс с кнопки и ручной запуск из терминала
+    #   читали бы РАЗНЫЕ конфиги (замерено 26.12).
+    env = {k: v for k, v in os.environ.items() if k not in ("PYTHONPATH",)}
+    env["HOME"] = str(home)
     with open(log, "a") as fh:
         fh.write(f"\n=== PONY HARNESS UI start {time.strftime('%Y-%m-%d %H:%M:%S')} ===\n")
         proc = subprocess.Popen(cmd, stdout=fh, stderr=fh, stdin=subprocess.DEVNULL,

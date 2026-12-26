@@ -20,7 +20,7 @@ from ..config import Config
 from ..doctor import run_doctor
 from ..route import classify as route_classify
 from ..router import Router
-from . import omlxctl
+from . import hf, omlxctl
 from .reasoning import DEFAULT_BUDGETS, LEVELS, available_levels, budget_for, build_ctk, caps_for
 
 STATIC = Path(__file__).resolve().parent / "static"
@@ -176,6 +176,82 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
     @app.post("/api/server/stop")
     def server_stop():
         return ctl.stop()
+
+    # --- model manager: HF через admin API oMLX (PLAN фаза 2, M3) ---
+
+    def _hf_key():
+        """-> (key, error_response|None). Ключ: из файла либо first-run setup."""
+        key = hf.load_key(cfg)
+        if key:
+            return key, None
+        try:
+            key = hf.ensure_admin_key(cfg, ctl.base_url)
+        except hf.AdminError as e:
+            return None, JSONResponse({"error": f"oMLX admin API: {e}"}, status_code=502)
+        if not key:
+            return None, JSONResponse(
+                {"error": "ключ admin oMLX уже задан externally — скопируйте его "
+                          "в harness/.omlx_admin_key"}, status_code=503)
+        return key, None
+
+    @app.get("/api/hf/search")
+    def hf_search(q: str = "", limit: int = 20, mlx_only: bool = True):
+        key, err = _hf_key()
+        if err:
+            return err
+        try:
+            return hf.admin_get(ctl.base_url, key, "/admin/api/hf/search",
+                                params={"q": q, "limit": limit,
+                                        "mlx_only": str(mlx_only).lower()})
+        except hf.AdminError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
+
+    @app.get("/api/hf/recommended")
+    def hf_recommended(mlx_only: bool = True):
+        key, err = _hf_key()
+        if err:
+            return err
+        try:
+            return hf.admin_get(ctl.base_url, key, "/admin/api/hf/recommended",
+                                params={"mlx_only": str(mlx_only).lower()})
+        except hf.AdminError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
+
+    @app.get("/api/hf/model-info")
+    def hf_model_info(repo_id: str):
+        key, err = _hf_key()
+        if err:
+            return err
+        try:
+            return hf.admin_get(ctl.base_url, key, "/admin/api/hf/model-info",
+                                params={"repo_id": repo_id})
+        except hf.AdminError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
+
+    @app.post("/api/hf/download")
+    async def hf_download(request: Request):
+        body = await request.json()
+        repo_id = (body.get("repo_id") or "").strip()
+        if not repo_id:
+            return JSONResponse({"error": "нужен repo_id"}, status_code=400)
+        key, err = _hf_key()
+        if err:
+            return err
+        try:
+            return hf.admin_post(ctl.base_url, key, "/admin/api/hf/download",
+                                 {"repo_id": repo_id, "files": body.get("files")})
+        except hf.AdminError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
+
+    @app.get("/api/hf/tasks")
+    def hf_tasks():
+        key, err = _hf_key()
+        if err:
+            return err
+        try:
+            return hf.admin_get(ctl.base_url, key, "/admin/api/hf/tasks")
+        except hf.AdminError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
 
     # --- диагностика (общая с `harness doctor`) ---
 

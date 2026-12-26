@@ -63,3 +63,16 @@ details.think .body { font-size: 13px; color: var(--dim); background: var(--code
 .check.ok b { color: #7ee787; }
 .check.warn b { color: #d29922; }
 .check.fail b { color: #f85149; }
+
+/* --- M3: model manager --- */
+.hf-search-row { display: flex; gap: 8px; align-items: center; padding: 12px 16px 6px; }
+.hf-search-row input[type=text] { flex: 1; }
+.hf-search-row .switch-row { margin: 0; font-size: 12px; white-space: nowrap; }
+#hf-results, #hf-tasks { padding: 6px 16px; overflow-y: auto; }
+#hf-tasks { border-top: 1px solid var(--border); margin-top: 8px; }
+.hf-tasks-head { display: flex; align-items: center; gap: 8px; padding: 8px 16px 0; font-size: 13px; }
+.hf-tasks-head button { padding: 2px 8px; font-size: 12px; }
+.hf-row { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.hf-row .hf-id { font-family: ui-monospace, monospace; }
+.hf-row .hint { flex: 1; text-align: right; }
+.hf-row button { padding: 3px 10px; font-size: 12px; white-space: nowrap; }
