@@ -120,7 +120,7 @@ async function refreshServerStatus() {
     const loaded = (s.models || []).filter((m) => m.loaded);
     const parts = loaded.map((m) => m.id.replace("-MLX-4bit", "") + " " + m.size_gb + "GB");
     el.textContent = "работает" + (parts.length ? ": " + parts.join(", ") : " (модели ленивые)");
-    el.className = "hint ok";
+    el.className = "hint accent";  // стиль страницы (синий акцент), не зелёный
   } catch { el.textContent = "—"; }
 }
 

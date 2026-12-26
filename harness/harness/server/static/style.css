@@ -59,6 +59,7 @@ details.think .body { font-size: 13px; color: var(--dim); background: var(--code
 .switch-row input { width: auto; accent-color: var(--accent); }
 .hint.ok { color: var(--ok); }
 .hint.err { color: var(--err); }
+.hint.accent { color: var(--accent); }
 .modal { position: fixed; inset: 0; background: rgba(4,8,15,.7); display: flex; align-items: center; justify-content: center; z-index: 10; }
 .modal.hidden { display: none; }
 .modal-box { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: min(680px, 92vw); max-height: 84vh; display: flex; flex-direction: column; }
