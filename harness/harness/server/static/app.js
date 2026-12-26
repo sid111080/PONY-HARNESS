@@ -4,6 +4,7 @@ const chatEl = $("chat"), inputEl = $("input"), sendBtn = $("send");
 let currentSession = "web-" + new Date().toISOString().slice(0, 10);
 let history = [];   // append-only история текущего чата
 let busy = false;
+let abortCtrl = null;  // abort текущего стрима (кнопка ■)
 let modelsData = { models: [], default: null, levels: [] };
 let saveTimer = null;
 
@@ -396,7 +397,11 @@ async function send() {
   const message = inputEl.value.trim();
   if (!message || busy) return;
   busy = true;
-  sendBtn.disabled = true;
+  // кнопка отправки превращается в ■ (стоп): клик — остановка генерации/действий
+  sendBtn.classList.add("stop");
+  sendBtn.textContent = "■";
+  sendBtn.title = "Остановить";
+  abortCtrl = new AbortController();
   inputEl.value = "";
   addBubble("user", message);
   let thinkEl = null, thinkBody = null, answerEl = null;
@@ -415,6 +420,7 @@ async function send() {
     const resp = await fetch("/api/chat", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      signal: abortCtrl.signal,
     });
     if (!resp.ok || !resp.body) {
       let msg = "HTTP " + resp.status;
@@ -476,13 +482,27 @@ async function send() {
     }
     if (answerEl) answerEl.classList.remove("streaming");
   } catch (e) {
-    addError("соединение прервано: " + e);
+    if (e.name === "AbortError") addError("⏹ остановлено пользователем");
+    else addError("соединение прервано: " + e);
   } finally {
     busy = false;
+    abortCtrl = null;
+    sendBtn.classList.remove("stop");
+    sendBtn.textContent = "➤";
+    sendBtn.title = "Отправить";
     sendBtn.disabled = false;
     inputEl.focus();
     chatEl.scrollTop = chatEl.scrollHeight;
   }
+}
+
+// кнопка ■: обрываем стрим на клиенте + ставим флаг отмены на сервере
+function stopAction() {
+  if (abortCtrl) abortCtrl.abort();
+  fetch("/api/cancel", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ session: currentSession }),
+  }).catch(() => {});
 }
 
 // --- model manager (HF через oMLX admin API) ---
@@ -702,7 +722,10 @@ async function hfTasks() {
 }
 
 // --- wire-up ---
-$("composer").addEventListener("submit", (e) => { e.preventDefault(); send(); });
+$("composer").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (busy) stopAction(); else send();
+});
 inputEl.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
 });

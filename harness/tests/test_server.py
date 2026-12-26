@@ -668,6 +668,29 @@ def test_approval_endpoint_validation(env):
     assert r.status_code == 400
 
 
+def test_run_shell_real_home(tmp_path):
+    """run_shell использует реальный HOME (pwd), а не окружение сервера.
+
+    Регрессия 26.12: подменённый HOME → bash разворачивал ~ в project-директорию,
+    Android SDK/emulator искали $HOME/.android не там и давали «Unknown AVD name»
+    при существующем AVD."""
+    import os
+    import pwd
+    from harness.agent.tools import Toolset
+    ts = Toolset(str(tmp_path))
+    out = ts.run_shell("echo $HOME")
+    assert pwd.getpwuid(os.getuid()).pw_dir in out
+    assert "my_hurness" not in out  # подменённый HOME окружения не протекает
+
+
+def test_cancel_endpoint(env):
+    client, fb, cfg = env
+    r = client.post("/api/cancel", json={"session": "s-x"})
+    assert r.status_code == 200 and r.json()["ok"] is True
+    r = client.post("/api/cancel", json={})  # session по умолчанию «web» — не падаем
+    assert r.status_code == 200
+
+
 def test_chat_tools_mode_smoke(env):
     """tools=true: событие start содержит tools, сессия сохранена (без вызовов тулзов)."""
     client, fb, cfg = env

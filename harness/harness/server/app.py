@@ -8,6 +8,7 @@ oMLX при этом должен быть запущен отдельно (RUNB
 """
 import json
 import logging
+import threading
 import time
 from pathlib import Path
 
@@ -108,6 +109,9 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
     # решение видно следующим needs_confirmation в том же запросе; при рестарте
     # восстанавливаются из meta сессии (always_allow)
     session_allows = {}
+    # отмена генерации/действий (кнопка ■ в UI): session → Event.
+    # POST /api/cancel ставит флаг; gen() проверяет между чанками/событиями.
+    cancels = {}
 
     system_prompt = srv.get("system_prompt") or SYSTEM_PROMPT
     default_model = srv.get("default_model")
@@ -402,6 +406,14 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         approvals.decide(aid, decision)
         return {"ok": True}
 
+    @app.post("/api/cancel")
+    async def cancel(request: Request):
+        """Останов генерации/агентских действий для сессии (кнопка ■)."""
+        body = await request.json()
+        sess = body.get("session") or "web"
+        cancels.setdefault(sess, threading.Event()).set()
+        return {"ok": True}
+
     # --- чат со стримингом (SSE) ---
 
     @app.post("/api/chat")
@@ -466,6 +478,10 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             steps = 0
             new_history = None
             t0 = time.time()
+            # отмена (■): свежий Event на запрос; clear — старт без следов прошлого
+            cancel_ev = cancels.setdefault(session_name, threading.Event())
+            cancel_ev.clear()
+            cancelled = False
             try:
                 if tools_mode:
                     # Агентский режим (фаза 2): Agent.stream + гейт подтверждений.
@@ -493,6 +509,9 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                                             ctk=ctk, thinking_budget=budget,
                                             history=history, gate=approvals,
                                             session=session_name):
+                        if cancel_ev.is_set():
+                            cancelled = True
+                            break
                         t = sev["type"]
                         if t == "text":
                             answer_parts.append(sev["text"])
@@ -523,6 +542,9 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                                     max_tokens=max_tokens, top_p=top_p, stream=True,
                                     chat_template_kwargs=ctk, thinking_budget=budget)
                     for ch in chunks:
+                        if cancel_ev.is_set():
+                            cancelled = True
+                            break
                         if ch.reasoning:
                             think_parts.append(ch.reasoning)
                             yield event("reasoning", {"text": ch.reasoning})
@@ -545,6 +567,14 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             except Exception as e:  # noqa: BLE001 — в SSE всё наружу событием
                 yield event("error", {"message": f"{type(e).__name__}: {e}"})
                 return
+            if cancelled:
+                finish = "cancelled"
+            if new_history is None:
+                # отмена в агентском режиме (done не пришёл): сохраняем частичную историю
+                new_history = list(history) + [
+                    {"role": "user", "content": message},
+                    {"role": "assistant", "content": "".join(answer_parts)},
+                ]
             # заполнение контекстного окна: prompt (вся история) + completion
             used = (usage.get("prompt_tokens") or 0) + (usage.get("completion_tokens") or 0)
             win = ctx_window(mid)

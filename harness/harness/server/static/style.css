@@ -186,6 +186,9 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 }
 .composer .tool-toggle:hover { color: var(--text); }
 .composer .tool-toggle.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+/* ■ кнопка-стоп (пока идёт генерация/агентские действия) */
+.composer button.stop { background: var(--err); border-color: var(--err); color: #fff; }
+.composer button.stop:hover { opacity: .88; }
 
 /* агентский режим: карточки инструментов и подтверждения */
 .toolcard {

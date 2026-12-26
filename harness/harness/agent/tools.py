@@ -7,6 +7,7 @@ import ast
 import json
 import operator
 import os
+import pwd
 import secrets
 import subprocess
 import threading
@@ -177,9 +178,15 @@ class Toolset:
         return "\n".join(f"{'f' if i.is_file() else 'd'} {i.name}" for i in items[:200]) or "(пусто)"
 
     def run_shell(self, command: str) -> str:
+        # Реальный HOME из pwd, а не из окружения сервера: bash разворачивает ~
+        # по $HOME, а Android SDK/emulator ищут $HOME/.android — подменённый HOME
+        # ломал поиск AVD («Unknown AVD name» при существующем Pixel_10a,
+        # поймано 26.12 в сессии web-2026-12-26-1727).
+        env = {**os.environ, "HOME": pwd.getpwuid(os.getuid()).pw_dir}
         try:
             r = subprocess.run(["/bin/bash", "-c", str(command)], cwd=self.sandbox,
-                               capture_output=True, text=True, timeout=self.shell_timeout)
+                               env=env, capture_output=True, text=True,
+                               timeout=self.shell_timeout)
             out = (r.stdout or "") + (("\n[stderr]\n" + r.stderr) if r.stderr else "")
             return f"[exit {r.returncode}]\n{out[:8000]}".strip() or f"[exit {r.returncode}] (пусто)"
         except subprocess.TimeoutExpired:
