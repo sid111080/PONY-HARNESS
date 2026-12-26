@@ -1,6 +1,7 @@
 // PONY HARNESS UI: vanilla JS + fetch-stream для SSE. Без сборки и зависимостей.
 const $ = (id) => document.getElementById(id);
-const chatEl = $("chat"), inputEl = $("input"), sendBtn = $("send");
+const chatEl = $("chat"), inputEl = $("input"), sendBtn = $("send"),
+      statsBar = $("statsbar");
 let currentSession = "web-" + new Date().toISOString().slice(0, 10);
 let history = [];   // append-only история текущего чата
 let busy = false;
@@ -259,6 +260,7 @@ async function loadSession(name) {
   currentSession = name;
   history = data.messages.filter((m) => m.role === "user" || m.role === "assistant");
   renderHistory();
+  restoreStats();  // панель статистики переживает перезагрузку (localStorage)
   refreshSessions();
 }
 
@@ -267,6 +269,7 @@ function newChat() {
     .replace("T", "-").replace(":", "");
   history = [];
   chatEl.innerHTML = "";
+  statsBar.innerHTML = "";  // новый чат — статистика пока пуста
   refreshSessions();
 }
 
@@ -322,24 +325,74 @@ function addThinking() {
   return det;
 }
 
-function addMetrics(m, elapsed, modelLabel) {
-  const div = document.createElement("div");
-  div.className = "metrics";
+// --- панель статистики (#statsbar между чатом и вводом) ---
+// живьём во время генерации (токены/сек), финал по done-метрикам сервера;
+// переживает перезагрузку: localStorage per-session.
+let liveTimer = null, liveTokens = 0, liveT0 = 0;
+
+function plural(n, one, few, many) {
+  const a = n % 10, b = n % 100;
+  if (a === 1 && b !== 11) return one;
+  if (a >= 2 && a <= 4 && (b < 12 || b > 14)) return few;
+  return many;
+}
+
+function statsParts(m, elapsed, label) {
   const parts = [];
-  if (modelLabel) parts.push("модель: " + modelLabel);
-  if (m.ctx_total) {
-    const pct = Math.round(m.ctx_used * 100 / m.ctx_total);
-    parts.push("контекст " + m.ctx_used.toLocaleString("ru-RU") + "/"
+  if (label) parts.push("модель: " + label);
+  if (m && m.ctx_total) {
+    const pct = Math.round((m.ctx_used || 0) * 100 / m.ctx_total);
+    parts.push("контекст " + (m.ctx_used || 0).toLocaleString("ru-RU") + "/"
       + m.ctx_total.toLocaleString("ru-RU") + " (" + pct + "%)");
   }
-  if (m.gen_tps) parts.push("gen " + Math.round(m.gen_tps) + " t/s");
-  if (m.prefill_tps) parts.push("prefill " + Math.round(m.prefill_tps) + " t/s");
-  if (m.ttft_s) parts.push("ttft " + m.ttft_s + " s");
-  if (m.cached_tokens) parts.push("cached " + m.cached_tokens);
-  parts.push("всего " + elapsed + " с");
-  div.innerHTML = parts.map((p) => "<span>" + p + "</span>").join("");
-  chatEl.appendChild(div);
+  if (m && m.gen_tps) parts.push("gen " + Math.round(m.gen_tps) + " t/s");
+  if (m && m.prefill_tps) parts.push("prefill " + Math.round(m.prefill_tps) + " t/s");
+  if (m && m.ttft_s) parts.push("ttft " + m.ttft_s + " s");
+  if (m && m.cached_tokens) parts.push("cached " + m.cached_tokens);
+  if (elapsed != null) parts.push("всего " + elapsed + " с");
+  return parts;
 }
+
+function showStats(parts, live) {
+  statsBar.innerHTML = parts.map((p, i) =>
+    "<span" + (live && i === parts.length - 1 ? ' class="live"' : "") + ">"
+    + p + "</span>").join("");
+}
+
+function persistStats(label, m, elapsed) {
+  try {
+    localStorage.setItem("harness.stats." + currentSession,
+      JSON.stringify({ label: label, m: m, elapsed: elapsed }));
+  } catch { /* localStorage недоступен — не критично */ }
+}
+
+function restoreStats() {
+  try {
+    const s = JSON.parse(localStorage.getItem("harness.stats." + currentSession) || "null");
+    if (s) showStats(statsParts(s.m, s.elapsed, s.label));
+    else statsBar.innerHTML = "";
+  } catch { statsBar.innerHTML = ""; }
+}
+
+function liveTick(label) {
+  const sec = (Date.now() - liveT0) / 1000;
+  const parts = [];
+  if (label) parts.push("модель: " + label);
+  parts.push(liveTokens + " " + plural(liveTokens, "токен", "токена", "токенов"));
+  if (sec > 0.5) parts.push("~" + Math.round(liveTokens / sec) + " t/s");
+  parts.push(sec.toFixed(1) + " с");
+  showStats(parts, true);
+}
+
+function startLive(label) {
+  clearInterval(liveTimer);
+  liveTokens = 0;
+  liveT0 = Date.now();
+  liveTick(label);
+  liveTimer = setInterval(() => liveTick(label), 500);
+}
+
+function stopLive() { clearInterval(liveTimer); liveTimer = null; }
 
 function addError(text) {
   const div = document.createElement("div");
@@ -476,11 +529,13 @@ async function send() {
           modelLabel = (d.model || "").replace("-MLX-4bit", "");
           if (d.auto) modelLabel += " (auto: " + d.auto + ")";
           if (d.tools) modelLabel += " 🛠";
+          startLive(modelLabel);  // панель оживает: токены/сек текут построчно
         } else if (ev === "reasoning") {
           if (!thinkEl) { thinkEl = addThinking(); thinkBody = thinkEl.querySelector(".body"); }
           thinkBody.textContent += d.text;
           chatEl.scrollTop = chatEl.scrollHeight;
         } else if (ev === "token") {
+          liveTokens++;
           if (!answerEl) {
             if (thinkEl) { thinkEl.open = false; thinkEl.querySelector("summary").textContent = "размышление"; }
             answerEl = addBubble("assistant", "");
@@ -503,7 +558,9 @@ async function send() {
                      "ответ пуст. Понизьте уровень reasoning или увеличьте max_tokens");
           if (d.messages) history = d.messages;
           refreshSessions();  // список чатов: новый/обновлённый, заголовок, счётчик
-          addMetrics(d.metrics || {}, d.elapsed_s, modelLabel);
+          stopLive();
+          showStats(statsParts(d.metrics || {}, d.elapsed_s, modelLabel));
+          persistStats(modelLabel, d.metrics || {}, d.elapsed_s);
         } else if (ev === "error") {
           addError(d.message);
         }
@@ -511,9 +568,22 @@ async function send() {
     }
     if (answerEl) answerEl.classList.remove("streaming");
   } catch (e) {
-    if (e.name === "AbortError") addError("⏹ остановлено пользователем");
-    else addError("соединение прервано: " + e);
+    if (e.name === "AbortError") {
+      addError("⏹ остановлено пользователем");
+      // частичная статистика прерванного — панель остаётся информативной
+      stopLive();
+      const sec = ((Date.now() - liveT0) / 1000).toFixed(1);
+      const parts = [];
+      if (modelLabel) parts.push("модель: " + modelLabel);
+      parts.push(liveTokens + " " + plural(liveTokens, "токен", "токена", "токенов"));
+      parts.push("⏹ " + sec + " с");
+      showStats(parts, true);
+      persistStats(modelLabel, {}, sec);
+    } else {
+      addError("соединение прервано: " + e);
+    }
   } finally {
+    stopLive();
     busy = false;
     abortCtrl = null;
     sendBtn.classList.remove("stop");
