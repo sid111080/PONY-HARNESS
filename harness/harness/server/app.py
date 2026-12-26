@@ -13,6 +13,8 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+import os
+import pwd
 from pathlib import Path
 
 from ..agent.loop import Agent
@@ -442,8 +444,11 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                 if tools_mode:
                     # Агентский режим (фаза 2): Agent.stream + гейт подтверждений.
                     # Полный доступ (выбор пользователя: подтверждения вместо
-                    # песочницы): корень — домашняя директория; запись/исполнение
+                    # песочницы): корень — реальный домашний каталог; запись/исполнение
                     # (write_file/edit_file/run_shell) идут через гейт.
+                    # pwd, а не Path.home(): HOME может быть подменён окружением запуска
+                    # (поймано 26.12: сервер из терминала → sandbox стал project-директорией,
+                    # и list_dir('/Users/alexander/GTA') отвалился с PermissionError).
                     # «Всегда» — per-session: живой сет + восстановление из meta.
                     live_allow = session_allows.setdefault(session_name, set())
                     if not live_allow:
@@ -453,7 +458,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                         except Exception:
                             pass
                     perms = {**(cfg.data.get("permissions") or {}), "allow": live_allow}
-                    toolset = Toolset(str(Path.home()), permissions=perms)
+                    toolset = Toolset(pwd.getpwuid(os.getuid()).pw_dir, permissions=perms)
                     agent = Agent(router, cfg, toolset=toolset, system=system_prompt)
                     for sev in agent.stream(message, model=model,
                                             temperature=temperature,

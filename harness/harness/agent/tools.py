@@ -150,8 +150,13 @@ class Toolset:
 
     def read_file(self, path: str) -> str:
         p = self._resolve(path)
-        if not p.is_file():
-            return f"ERROR: файл не найден: {path}"
+        if p.is_dir():
+            # actionable error: модель должна сама исправиться на list_dir
+            return (f"ERROR: '{path}' — это каталог, а не файл. "
+                    f"Для просмотра содержимого используй list_dir с путём '{path}'.")
+        if not p.exists():
+            return (f"ERROR: файл не найден: {path}. Проверь путь; "
+                    f"список каталога — list_dir.")
         return p.read_text(errors="replace")[:20000]
 
     def write_file(self, path: str, content: str) -> str:
@@ -162,8 +167,12 @@ class Toolset:
 
     def list_dir(self, path: str = "") -> str:
         p = self._resolve(path or ".")
-        if not p.is_dir():
-            return f"ERROR: каталог не найден: {path}"
+        if p.is_file():
+            return (f"ERROR: '{path}' — это файл, а не каталог. "
+                    f"Для чтения содержимого используй read_file.")
+        if not p.exists():
+            return (f"ERROR: каталог не найден: {path}. "
+                    f"Проверь путь или покажи список родительского каталога.")
         items = sorted(p.iterdir(), key=lambda x: (x.is_file(), x.name))
         return "\n".join(f"{'f' if i.is_file() else 'd'} {i.name}" for i in items[:200]) or "(пусто)"
 
