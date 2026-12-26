@@ -284,7 +284,8 @@ function renderHistory() {
       for (const p of m.content) {
         if (p.type === "text") addBubble(m.role, p.text);
         else if (p.type === "image_path")
-          addImageCard((p.path || "").split("/").pop(), p.path);
+          addImageCard((p.path || "").split("/").pop(), p.path,
+                       m.role === "user" ? "📎 вложение" : "🖼 скриншот");
       }
     } else {
       addBubble(m.role, m.content);
@@ -293,11 +294,12 @@ function renderHistory() {
   chatEl.scrollTop = chatEl.scrollHeight;
 }
 
-function addImageCard(name, path) {
+function addImageCard(name, path, label) {
   const div = document.createElement("div");
   div.className = "toolcard imgcard";
   div.innerHTML = '<div class="th"><span class="ti">🖼</span><b></b></div>';
-  div.querySelector("b").textContent = name || "скриншот";
+  div.querySelector("b").textContent =
+    (label ? label + " · " : "") + (name || "изображение");
   const img = document.createElement("img");
   img.className = "shot";
   img.loading = "lazy";
@@ -556,7 +558,7 @@ async function send() {
   sendBtn.title = "Остановить";
   abortCtrl = new AbortController();
   inputEl.value = "";
-  addBubble("user", message);
+  if (message) addBubble("user", message);  // пустой текст + картинка — без пустого пузыря
   let thinkEl = null, thinkBody = null, answerEl = null;
   let modelLabel = "";
   const payload = {
@@ -624,8 +626,9 @@ async function send() {
         } else if (ev === "tool_result") {
           fillToolResult(d.id, d.name, d.ok, d.output);
         } else if (ev === "image") {
-          // user=True — вложение пользователя (эхо), иначе — скриншот агента
-          if (!d.user) addImageCard(d.name, d.path);
+          // user=True — вложение пользователя (эхо), иначе — скриншот агента;
+          // рендерим оба — картинка остаётся в чате после отправки/ответа
+          addImageCard(d.name, d.path, d.user ? "📎 вложение" : "🖼 скриншот агента");
         } else if (ev === "done") {
           if (answerEl) answerEl.classList.remove("streaming");
           else if (d.finish_reason === "length")
