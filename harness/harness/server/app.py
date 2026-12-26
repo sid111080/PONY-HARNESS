@@ -7,8 +7,16 @@
 oMLX при этом должен быть запущен отдельно (RUNBOOK: только явная команда).
 """
 import json
+import logging
 import time
 from pathlib import Path
+
+logger = logging.getLogger("harness.chat")
+if not logger.handlers:  # uvicorn не роутит app-логгеры — свой handler в stdout
+    _h = logging.StreamHandler()
+    _h.setFormatter(logging.Formatter("[chat] %(message)s"))
+    logger.addHandler(_h)
+logger.setLevel(logging.INFO)
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
@@ -430,6 +438,9 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             except (BackendUnavailable, BackendError, KeyError) as e:
                 yield event("error", {"message": str(e)})
                 return
+            # диагностика: что реально пришло от клиента (модель/агент/сессия)
+            logger.info("chat: model=%s tools=%s session=%s auto=%s",
+                        mid, tools_mode, session_name, auto)
             yield event("start", {"model": mid, "backend": b.name,
                                   "reasoning": level, "auto": auto,
                                   "tools": tools_mode})
