@@ -360,6 +360,13 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         try:
             ctk = build_ctk(model, level, cfg_caps=cfg_caps)
             budget = budget_for(model, level, budgets=budgets, cfg_caps=cfg_caps)
+            # FINDINGS §6: размышление съедает max_tokens — если бюджет больше
+            # лимита, модель обрывается внутри thinking и ответ не приходит
+            # (поймано живьём 26.12: «змейка на C++», high → бюджет 8192 >
+            # max_tokens 2048; в сессии пустой ответ ассистента). Гарантируем:
+            # лимит ≥ бюджет + запас на ответ (половина бюджета, но ≥ 1024).
+            if budget:
+                max_tokens = max(max_tokens, budget + max(1024, budget // 2))
         except ValueError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
 

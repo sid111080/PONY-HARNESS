@@ -206,6 +206,24 @@ def test_chat_reasoning_high_sends_budget(env):
     assert call["ctk"] == {"enable_thinking": True}
     assert call["budget"] == 4096
 
+def test_reasoning_budget_raises_max_tokens(env):
+    """Бюджет reasoning больше max_tokens → лимит поднимается (FINDINGS §6).
+
+    Иначе модель обрывается внутри thinking и ответ не приходит
+    (поймано живьём 26.12: змейка на C++, high, бюджет 4096 > лимит 512)."""
+    client, fb, cfg = env
+    client.post("/api/chat", json={"message": "hi", "model": "Fake-7B",
+                                   "reasoning": "high", "max_tokens": 512})
+    call = fb.calls[-1]
+    assert call["budget"] == 4096
+    # бюджет + запас на ответ (половина бюджета, но ≥ 1024)
+    assert call["max_tokens"] >= 4096 + 2048
+    # reasoning off → бюджет нет, лимит пользователя не трогаем
+    client.post("/api/chat", json={"message": "hi", "model": "Fake-7B",
+                                   "reasoning": "off", "max_tokens": 512})
+    assert fb.calls[-1]["max_tokens"] == 512
+
+
 def test_chat_reasoning_stream_events(env):
     client, fb, cfg = env
     fb.think = "Думаю долго... "

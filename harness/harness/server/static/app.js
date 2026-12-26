@@ -363,6 +363,9 @@ async function send() {
           chatEl.scrollTop = chatEl.scrollHeight;
         } else if (ev === "done") {
           if (answerEl) answerEl.classList.remove("streaming");
+          else if (d.finish_reason === "length")
+            addError("модель упёрлась в лимит токенов внутри размышления — " +
+                     "ответ пуст. Понизьте уровень reasoning или увеличьте max_tokens");
           if (d.messages) history = d.messages;
           addMetrics(d.metrics || {}, d.elapsed_s, modelLabel);
         } else if (ev === "error") {
