@@ -45,17 +45,30 @@ def _pids_on_port(port: int) -> list:
         return []
 
 
-def is_running(base_url: str) -> bool:
+def is_running(base_url: str, api_key: str = "") -> bool:
+    """Жив ли oMLX: канонически /v1/models (после setup-api-key требует ключ),
+    фолбэк — публичный /health (жив, даже если ключ не подставлен)."""
+    root = base_url.rstrip("/")
+    if root.endswith("/v1"):
+        root = root[:-3]
     try:
-        with urllib.request.urlopen(base_url.rstrip("/") + "/models", timeout=3) as r:
+        req = urllib.request.Request(root + "/v1/models")
+        if api_key:
+            req.add_header("Authorization", f"Bearer {api_key}")
+        with urllib.request.urlopen(req, timeout=3) as r:
+            return r.status == 200
+    except Exception:
+        pass
+    try:
+        with urllib.request.urlopen(root + "/health", timeout=3) as r:
             return r.status == 200
     except Exception:
         return False
 
 
-def start(base_url: str, log_path: str | None = None) -> dict:
+def start(base_url: str, log_path: str | None = None, api_key: str = "") -> dict:
     """Запуск oMLX по RUNBOOK-пресету. Идемпотентно: если жив — просто сообщаем."""
-    if is_running(base_url):
+    if is_running(base_url, api_key):
         return {"ok": True, "already_running": True,
                 "msg": "oMLX уже запущен"}
     home = _home()
@@ -79,7 +92,7 @@ def start(base_url: str, log_path: str | None = None) -> dict:
     # ждём поднятия до 20 с
     for _ in range(40):
         time.sleep(0.5)
-        if is_running(base_url):
+        if is_running(base_url, api_key):
             return {"ok": True, "pid": proc.pid, "log": str(log),
                     "msg": f"oMLX запущен (pid {proc.pid}), лог: {log}"}
     return {"ok": False, "pid": proc.pid,
@@ -105,14 +118,19 @@ def stop(base_url: str) -> dict:
     return {"ok": False, "msg": "процесс не завершился за 10 с — возможно, нужен SIGKILL"}
 
 
-def status(base_url: str) -> dict:
-    """Короткая сводка для UI: жив ли, pid, загруженные модели."""
+def status(base_url: str, api_key: str = "") -> dict:
+    """Короткая сводка для UI: жив ли, pid, загруженные модели.
+
+    api_key: после setup-api-key oMLX требует ключ и на /v1 (замерено 26.12)."""
     port = _port_of(base_url)
     pids = _pids_on_port(port)
     out = {"running": bool(pids), "pids": pids}
-    if is_running(base_url):
+    if is_running(base_url, api_key):
         try:
-            with urllib.request.urlopen(base_url.rstrip("/") + "/models/status", timeout=3) as r:
+            req = urllib.request.Request(base_url.rstrip("/") + "/models/status")
+            if api_key:
+                req.add_header("Authorization", f"Bearer {api_key}")
+            with urllib.request.urlopen(req, timeout=3) as r:
                 import json as _json
                 ms = _json.loads(r.read()).get("models", [])
             out["models"] = [{"id": m.get("id"),

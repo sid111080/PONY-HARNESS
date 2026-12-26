@@ -80,8 +80,10 @@ class FakeBackend(Backend):
 class FakeCtl:
     """Инъекция для /api/server/* — без реальных процессов в тестах."""
 
-    def __init__(self):
+    def __init__(self, base_url="http://127.0.0.1:8125/v1", api_key=""):
         self.actions = []
+        self.base_url = base_url
+        self.api_key = api_key
 
     def start(self):
         self.actions.append("start")
@@ -354,3 +356,69 @@ def test_doctor_endpoint(env):
     for c in d["checks"]:
         assert c["status"] in ("OK", "WARN", "FAIL")
         assert c["msg"]
+
+
+# --- M3: ключ oMLX admin API (.omlx_admin_key) ---
+
+def test_router_injects_omlx_key(tmp_path):
+    """omlx-бэкенд получает ключ из .omlx_admin_key (in-memory, не в config)."""
+    from harness.config import Config, save_admin_key
+    from harness.router import Router
+
+    cfg_file = tmp_path / "config.json"
+    cfg_file.write_text(json.dumps({
+        "backends": {"omlx": {"type": "omlx", "base_url": "http://x/v1",
+                              "default_model": "m"}},
+        "router": {"default": "omlx"},
+    }))
+    cfg = Config.load(str(cfg_file))
+
+    # без файла ключа → пусто (запрос пойдёт без Authorization)
+    assert Router(cfg)._make("omlx").api_key == ""
+
+    # с файлом → ключ инжектится
+    save_admin_key(cfg, "sekret123")
+    b = Router(cfg)._make("omlx")
+    assert b.api_key == "sekret123"
+    # и config.json не содержит секрет
+    assert "sekret123" not in cfg_file.read_text()
+
+
+def test_hf_ensure_admin_key_first_run(tmp_path, monkeypatch):
+    """Первый запуск: setup-api-key генерирует и сохраняет ключ."""
+    from harness.config import Config, admin_key_path
+    from harness.server import hf
+
+    cfg_file = tmp_path / "config.json"
+    cfg_file.write_text("{}")
+    cfg = Config.load(str(cfg_file))
+    calls = []
+
+    def fake_request(base_url, path, **kw):
+        calls.append((base_url, path, kw.get("body", {}).get("api_key", "")))
+        return {"success": True}
+
+    monkeypatch.setattr(hf, "_request", fake_request)
+    key = hf.ensure_admin_key(cfg, "http://omlx.test")
+    assert key and key.startswith("pony-")
+    assert calls[0][1] == "/admin/api/setup-api-key"
+    assert admin_key_path(cfg).read_text() == key
+    # повторный вызов — ключ из файла, без обращения к oMLX
+    assert hf.ensure_admin_key(cfg, "http://omlx.test") == key
+    assert len(calls) == 1
+
+
+def test_hf_ensure_admin_key_already_set(tmp_path, monkeypatch):
+    """Ключ задан externally → None (UI подскажет положить его в файл)."""
+    from harness.config import Config
+    from harness.server import hf
+
+    cfg_file = tmp_path / "config.json"
+    cfg_file.write_text("{}")
+    cfg = Config.load(str(cfg_file))
+
+    def boom(*a, **kw):
+        raise hf.AdminError("HTTP 400: API key is already configured")
+
+    monkeypatch.setattr(hf, "_request", boom)
+    assert hf.ensure_admin_key(cfg, "http://omlx.test") is None

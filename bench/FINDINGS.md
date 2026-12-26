@@ -799,3 +799,12 @@ pruner-маркеров в ~/.dsh/sessions нет → вероятнее суб�
 6. **UI-нюанс (важно)**: reasoning расходует max_tokens — при max_tokens=512 и thinking on
    ответ 2B выходил пустым (finish=length, весь бюджет съело размышление). Правило:
    max_tokens ≥ бюджет + запас; подсказка добавлена в UI.
+7. **Admin-ключ oMLX и /v1 (замерено 26.12)**: `POST /admin/api/setup-api-key`
+   (loopback-only, открыт пока ключ не задан) ставит ЕДИНЫЙ ключ, который затем
+   требуется и на /v1-inference-эндпоинтах (раньше: ключа нет → /v1 открыт).
+   `/health` остаётся публичным. Ротация: `POST /admin/api/global-settings {api_key}`
+   с Bearer — применяется на лету (`runtime_applied: ["api_key"]`, без рестарта).
+   Схема harness: ключ живёт в `.omlx_admin_key` рядом с config.json (chmod 600,
+   gitignore — секрет не в git); Router инжектит его in-memory в omlx-бэкенд;
+   `omlxctl.is_running` проверяет /v1/models с ключом, фолбэк — /health.
+   Без инжекта статус/старт/чат ломаются с 401 (поймано живьём 26.12).

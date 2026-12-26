@@ -3,6 +3,7 @@ from .backends.base import Backend, BackendError, BackendUnavailable
 from .backends.magnitude import MagnitudeBackend
 from .backends.omlx import OMLXBackend
 from .backends.openai_compat import OpenAICompat
+from .config import load_admin_key
 
 TYPES = {
     "openai_compat": OpenAICompat,
@@ -24,6 +25,11 @@ class Router:
                 raise KeyError(f"Неизвестный type '{bc.get('type')}' у бэкенда '{name}'")
             b = cls(bc)
             b.name = name
+            # oMLX после setup-api-key требует ключ и на /v1-эндпоинтах.
+            # Ключ живёт в .omlx_admin_key рядом с config.json (gitignore) —
+            # инжектим in-memory, в config.json (под git) секрет не кладём.
+            if bc.get("type") == "omlx" and not b.api_key:
+                b.api_key = load_admin_key(self.cfg) or ""
             self._cache[name] = b
         return self._cache[name]
 

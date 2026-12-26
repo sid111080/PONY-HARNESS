@@ -56,3 +56,37 @@ class Config:
         if name not in self.backends:
             raise KeyError(f"Неизвестный бэкенд '{name}'; доступны: {', '.join(self.backends)}")
         return self.backends[name]
+
+
+# --- oMLX admin API key ---
+# Ключ живёт в файле РЯДОМ с config.json (chmod 600, в .gitignore) — секрет
+# никогда не лежит в config.json (он под git). Один ключ используется и для
+# admin API (Bearer), и для /v1: после setup-api-key oMLX требует ключ и на
+# inference-эндпоинтах (замерено 26.12). Router инжектит его в omlx-бэкенд
+# in-memory при создании; server.hf использует те же функции.
+ADMIN_KEY_FILENAME = ".omlx_admin_key"
+
+
+def admin_key_path(cfg) -> Path:
+    """Файл ключа: рядом с config.json (или в каталоге пакета, если conf без пути)."""
+    base = getattr(cfg, "path", None)
+    base = Path(base).parent if base else Path(__file__).resolve().parent.parent
+    return Path(base) / ADMIN_KEY_FILENAME
+
+
+def load_admin_key(cfg):
+    try:
+        txt = admin_key_path(cfg).read_text().strip()
+        return txt or None
+    except Exception:
+        return None
+
+
+def save_admin_key(cfg, key: str) -> Path:
+    p = admin_key_path(cfg)
+    p.write_text(key)
+    try:
+        p.chmod(0o600)
+    except Exception:
+        pass
+    return p

@@ -18,37 +18,20 @@ import secrets
 import urllib.error
 import urllib.parse
 import urllib.request
-from pathlib import Path
 
-KEY_FILENAME = ".omlx_admin_key"
+# Управление ключом переехало в config.py (нейтральный слой: router тоже его
+# использует для инжекта в omlx-бэкенд). Здесь — ре-экспорт для совместимости.
+from ..config import (ADMIN_KEY_FILENAME, admin_key_path, load_admin_key,
+                      save_admin_key)
+
+KEY_FILENAME = ADMIN_KEY_FILENAME
+key_path = admin_key_path
+load_key = load_admin_key
+save_key = save_admin_key
 
 
 class AdminError(RuntimeError):
     pass
-
-
-def key_path(cfg) -> Path:
-    """Файл ключа: рядом с config.json (или в пакете, если conf без пути)."""
-    base = getattr(cfg, "path", None)
-    base = Path(base).parent if base else Path(__file__).resolve().parents[1]
-    return base / KEY_FILENAME
-
-
-def load_key(cfg):
-    try:
-        txt = key_path(cfg).read_text().strip()
-        return txt or None
-    except Exception:
-        return None
-
-
-def save_key(cfg, key: str):
-    p = key_path(cfg)
-    p.write_text(key)
-    try:
-        p.chmod(0o600)
-    except Exception:
-        pass
 
 
 def ensure_admin_key(cfg, base_url: str, timeout: int = 15):

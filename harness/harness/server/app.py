@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from ..agent.session import SessionStore
 from ..backends.base import BackendError, BackendUnavailable
-from ..config import Config
+from ..config import Config, load_admin_key
 from ..doctor import run_doctor
 from ..route import classify as route_classify
 from ..router import Router
@@ -29,17 +29,18 @@ STATIC = Path(__file__).resolve().parent / "static"
 class ServerCtl:
     """Обёртка над omlxctl с фиксированным base_url (инъектируется в тесты)."""
 
-    def __init__(self, base_url: str):
+    def __init__(self, base_url: str, api_key: str = ""):
         self.base_url = base_url
+        self.api_key = api_key
 
     def start(self):
-        return omlxctl.start(self.base_url)
+        return omlxctl.start(self.base_url, api_key=self.api_key)
 
     def stop(self):
         return omlxctl.stop(self.base_url)
 
     def status(self):
-        return omlxctl.status(self.base_url)
+        return omlxctl.status(self.base_url, api_key=self.api_key)
 
 SYSTEM_PROMPT = (
     "Ты — PONY HARNESS, локальный ассистент на Apple Silicon (oMLX/MLX). "
@@ -57,7 +58,8 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
     cfg_caps = srv.get("model_caps") or {}
     params = srv.get("params") or {}
     ctl = omlx_ctl or ServerCtl((cfg.backends.get("omlx") or {}).get(
-        "base_url", "http://127.0.0.1:8125/v1"))
+        "base_url", "http://127.0.0.1:8125/v1"),
+        api_key=load_admin_key(cfg) or "")
     # base_url для admin API (без /v1): needed for HF endpoints
     omlx_base = ctl.base_url.replace("/v1", "") if ctl.base_url.endswith("/v1") else ctl.base_url
     system_prompt = srv.get("system_prompt") or SYSTEM_PROMPT
