@@ -22,6 +22,8 @@ async function refreshModels() {
   const data = await fetch("/api/models").then((x) => x.json());
   modelsData = data;
   const sel = $("model");
+  // сохраняем выбор юзера: интервал 15с сбрасывал на default; + localStorage
+  const prevModel = sel.value || localStorage.getItem("pony.model") || "";
   sel.innerHTML = "";
   for (const m of data.models) {
     const opt = document.createElement("option");
@@ -29,7 +31,9 @@ async function refreshModels() {
     opt.textContent = m.id + "  (" + m.backend + ")";
     sel.appendChild(opt);
   }
-  if (data.default && [...sel.options].some((o) => o.value === data.default)) sel.value = data.default;
+  if (prevModel && [...sel.options].some((o) => o.value === prevModel)) sel.value = prevModel;
+  else if (data.default && [...sel.options].some((o) => o.value === data.default)) sel.value = data.default;
+  localStorage.setItem("pony.model", sel.value);
   fillReasoning();
   applyAutoRouteUI();
 }
@@ -41,6 +45,8 @@ function currentModel() {
 function fillReasoning() {
   const m = currentModel();
   const sel = $("reasoning");
+  // сохраняем уровень юзера: интервал 15с сбрасывал на off; + localStorage
+  const prev = sel.value || localStorage.getItem("pony.reasoning") || "";
   sel.innerHTML = "";
   for (const lv of m.levels) {
     const opt = document.createElement("option");
@@ -48,7 +54,10 @@ function fillReasoning() {
     opt.textContent = lv === "off" ? "off (без размышлений)" : lv;
     sel.appendChild(opt);
   }
-  if (m.levels.length === 1) sel.value = "off";
+  if (m.levels.includes(prev)) sel.value = prev;
+  else if (m.levels.includes("off")) sel.value = "off";
+  else sel.value = m.levels[0] || "off";
+  localStorage.setItem("pony.reasoning", sel.value);
   $("budget-hint").textContent = m.levels.length === 1
     ? "эта модель: только off"
     : "бюджеты: " + Object.entries(paramsCache.budgets || {}).map(([k, v]) => k + "=" + v).join(" · ")
