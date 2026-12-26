@@ -1,0 +1,349 @@
+// PONY HARNESS UI: vanilla JS + fetch-stream для SSE. Без сборки и зависимостей.
+const $ = (id) => document.getElementById(id);
+const chatEl = $("chat"), inputEl = $("input"), sendBtn = $("send");
+let currentSession = "web-" + new Date().toISOString().slice(0, 10);
+let history = [];   // append-only история текущего чата
+let busy = false;
+let modelsData = { models: [], default: null, levels: [] };
+let saveTimer = null;
+
+// --- статус ---
+async function refreshStatus() {
+  const el = $("status");
+  try {
+    const r = await fetch("/api/status").then((x) => x.json());
+    el.textContent = r.ok ? "oMLX: онлайн" : "oMLX: недоступен";
+    el.className = "status " + (r.ok ? "ok" : "err");
+    if (r.ok) await refreshModels(); else refreshServerStatus();
+  } catch { el.textContent = "сервер harness не отвечает"; el.className = "status err"; }
+}
+
+async function refreshModels() {
+  const data = await fetch("/api/models").then((x) => x.json());
+  modelsData = data;
+  const sel = $("model");
+  sel.innerHTML = "";
+  for (const m of data.models) {
+    const opt = document.createElement("option");
+    opt.value = m.id;
+    opt.textContent = m.id + "  (" + m.backend + ")";
+    sel.appendChild(opt);
+  }
+  if (data.default && [...sel.options].some((o) => o.value === data.default)) sel.value = data.default;
+  fillReasoning();
+  applyAutoRouteUI();
+}
+
+function currentModel() {
+  return modelsData.models.find((x) => x.id === $("model").value) || { levels: ["off"], caps: {} };
+}
+
+function fillReasoning() {
+  const m = currentModel();
+  const sel = $("reasoning");
+  sel.innerHTML = "";
+  for (const lv of m.levels) {
+    const opt = document.createElement("option");
+    opt.value = lv;
+    opt.textContent = lv === "off" ? "off (без размышлений)" : lv;
+    sel.appendChild(opt);
+  }
+  if (m.levels.length === 1) sel.value = "off";
+  $("budget-hint").textContent = m.levels.length === 1
+    ? "эта модель: только off"
+    : "бюджеты: " + Object.entries(paramsCache.budgets || {}).map(([k, v]) => k + "=" + v).join(" · ")
+      + ". Размышление расходует max_tokens — держите запас.";
+}
+
+// --- параметры (round-trip с config.json) ---
+let paramsCache = { temperature: 0.6, max_tokens: 2048, top_p: 1.0, auto_route: false, budgets: {} };
+
+async function loadParams() {
+  try {
+    const p = await fetch("/api/params").then((x) => x.json());
+    paramsCache = p;
+    $("temperature").value = p.temperature;
+    $("max-tokens").value = p.max_tokens;
+    $("top-p").value = p.top_p;
+    $("auto-route").checked = !!p.auto_route;
+    applyAutoRouteUI();
+  } catch { /* сервер не отвечает — остаёмся с дефолтами */ }
+}
+
+function scheduleSaveParams() {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(saveParams, 400);
+}
+
+async function saveParams() {
+  const body = {
+    temperature: parseFloat($("temperature").value),
+    max_tokens: parseInt($("max-tokens").value),
+    top_p: parseFloat($("top-p").value),
+    auto_route: $("auto-route").checked,
+  };
+  try {
+    const r = await fetch("/api/params", {
+      method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const p = await r.json();
+    if (!r.ok) { console.warn("params:", p.errors || r.status); return; }
+    paramsCache = p;
+    const hint = $("budget-hint");
+    hint.textContent = "✓ сохранено в config.json";
+    setTimeout(() => fillReasoning(), 1200);
+  } catch (e) { console.warn("saveParams:", e); }
+}
+
+function applyAutoRouteUI() {
+  const on = $("auto-route").checked;
+  $("model").disabled = on;
+  $("model").title = on ? "auto-route активен — модель выбирает классификатор" : "";
+}
+
+// --- сервер oMLX (кнопки = явные команды, RUNBOOK) ---
+async function refreshServerStatus() {
+  const el = $("srv-status");
+  try {
+    const s = await fetch("/api/server/status").then((x) => x.json());
+    if (!s.running) { el.textContent = "остановлен"; el.className = "hint"; return; }
+    const loaded = (s.models || []).filter((m) => m.loaded);
+    const parts = loaded.map((m) => m.id.replace("-MLX-4bit", "") + " " + m.size_gb + "GB");
+    el.textContent = "работает" + (parts.length ? ": " + parts.join(", ") : " (модели ленивые)");
+    el.className = "hint ok";
+  } catch { el.textContent = "—"; }
+}
+
+let srvBusy = false;
+async function srvAction(action) {
+  if (srvBusy) return;
+  if (action === "stop" && !confirm("Остановить oMLX? Незавершённые запросы оборвутся.")) return;
+  srvBusy = true;
+  const el = $("srv-status");
+  el.textContent = action === "start" ? "запускаю… (модель прогреется при первом запросе)" : "останавливаю…";
+  try {
+    const r = await fetch("/api/server/" + action, { method: "POST" }).then((x) => x.json());
+    el.textContent = (r.ok ? "✓ " : "⚠ ") + (r.msg || JSON.stringify(r));
+    el.className = "hint " + (r.ok ? "ok" : "err");
+  } catch (e) {
+    el.textContent = "ошибка: " + e;
+    el.className = "hint err";
+  } finally {
+    srvBusy = false;
+    setTimeout(() => { refreshServerStatus(); refreshStatus(); }, 1500);
+  }
+}
+
+// --- доктор ---
+async function showDoctor() {
+  const modal = $("modal"), body = $("doctor-body"), sum = $("doctor-summary");
+  modal.classList.remove("hidden");
+  body.innerHTML = "<div class='hint'>диагностика…</div>";
+  sum.textContent = "";
+  try {
+    const d = await fetch("/api/doctor").then((x) => x.json());
+    body.innerHTML = "";
+    for (const c of d.checks) {
+      const row = document.createElement("div");
+      row.className = "check " + c.status.toLowerCase();
+      row.innerHTML = "<b>[" + c.status + "]</b> " + c.msg + (c.hint ? " <span class='hint'>— " + c.hint + "</span>" : "");
+      body.appendChild(row);
+    }
+    sum.textContent = d.bad === 0 ? "всё в порядке" : d.bad + " пункт(ов) требуют внимания";
+  } catch (e) {
+    body.innerHTML = "<div class='error'>ошибка: " + e + "</div>";
+  }
+}
+
+// --- сессии ---
+async function refreshSessions() {
+  const list = await fetch("/api/sessions").then((x) => x.json());
+  const ul = $("sessions");
+  ul.innerHTML = "";
+  for (const s of list) {
+    const li = document.createElement("li");
+    li.textContent = s.name + " (" + s.messages + ")";
+    if (s.name === currentSession) li.classList.add("active");
+    const del = document.createElement("span");
+    del.className = "del";
+    del.textContent = "✕";
+    del.onclick = async (e) => {
+      e.stopPropagation();
+      await fetch("/api/sessions/" + encodeURIComponent(s.name), { method: "DELETE" });
+      refreshSessions();
+    };
+    li.appendChild(del);
+    li.onclick = () => loadSession(s.name);
+    ul.appendChild(li);
+  }
+}
+
+async function loadSession(name) {
+  const r = await fetch("/api/sessions/" + encodeURIComponent(name));
+  if (!r.ok) return;
+  const data = await r.json();
+  currentSession = name;
+  history = data.messages.filter((m) => m.role === "user" || m.role === "assistant");
+  renderHistory();
+  refreshSessions();
+}
+
+function newChat() {
+  currentSession = "web-" + new Date().toISOString().slice(0, 16).replace("T", "-");
+  history = [];
+  chatEl.innerHTML = "";
+  refreshSessions();
+}
+
+// --- рендер ---
+function renderHistory() {
+  chatEl.innerHTML = "";
+  for (const m of history) addBubble(m.role, m.content);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+function addBubble(role, text) {
+  const div = document.createElement("div");
+  div.className = "msg " + role;
+  div.innerHTML = '<div class="who">' + (role === "user" ? "вы" : "pony") + '</div><div class="body"></div>';
+  div.querySelector(".body").textContent = text;
+  chatEl.appendChild(div);
+  return div.querySelector(".body");
+}
+
+function addThinking() {
+  const det = document.createElement("details");
+  det.className = "think";
+  det.open = true;
+  det.innerHTML = "<summary>размышление…</summary><div class=\'body\'></div>";
+  chatEl.appendChild(det);
+  return det;
+}
+
+function addMetrics(m, elapsed, modelLabel) {
+  const div = document.createElement("div");
+  div.className = "metrics";
+  const parts = [];
+  if (modelLabel) parts.push("модель: " + modelLabel);
+  if (m.gen_tps) parts.push("gen " + Math.round(m.gen_tps) + " t/s");
+  if (m.prefill_tps) parts.push("prefill " + Math.round(m.prefill_tps) + " t/s");
+  if (m.ttft_s) parts.push("ttft " + m.ttft_s + " s");
+  if (m.cached_tokens) parts.push("cached " + m.cached_tokens);
+  parts.push("всего " + elapsed + " с");
+  div.innerHTML = parts.map((p) => "<span>" + p + "</span>").join("");
+  chatEl.appendChild(div);
+}
+
+function addError(text) {
+  const div = document.createElement("div");
+  div.className = "error";
+  div.textContent = "⚠ " + text;
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
+// --- отправка + SSE-стрим ---
+async function send() {
+  const message = inputEl.value.trim();
+  if (!message || busy) return;
+  busy = true;
+  sendBtn.disabled = true;
+  inputEl.value = "";
+  addBubble("user", message);
+  let thinkEl = null, thinkBody = null, answerEl = null;
+  let modelLabel = "";
+  const payload = {
+    message, history,
+    model: $("auto-route").checked ? null : $("model").value,
+    reasoning: $("reasoning").value,
+    temperature: parseFloat($("temperature").value),
+    max_tokens: parseInt($("max-tokens").value),
+    top_p: parseFloat($("top-p").value),
+    session: currentSession,
+  };
+  try {
+    const resp = await fetch("/api/chat", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!resp.ok || !resp.body) {
+      let msg = "HTTP " + resp.status;
+      try { msg = (await resp.json()).error || msg; } catch {}
+      addError(msg);
+      return;
+    }
+    const reader = resp.body.getReader();
+    const decoder = new TextDecoder();
+    let buf = "";
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buf += decoder.decode(value, { stream: true });
+      let idx;
+      while ((idx = buf.indexOf("\n\n")) >= 0) {
+        const raw = buf.slice(0, idx); buf = buf.slice(idx + 2);
+        let ev = "message", data = "";
+        for (const line of raw.split("\n")) {
+          if (line.startsWith("event: ")) ev = line.slice(7);
+          else if (line.startsWith("data: ")) data += line.slice(6);
+        }
+        if (!data) continue;
+        let d; try { d = JSON.parse(data); } catch { continue; }
+        if (ev === "start") {
+          modelLabel = (d.model || "").replace("-MLX-4bit", "");
+          if (d.auto) modelLabel += " (auto: " + d.auto + ")";
+        } else if (ev === "reasoning") {
+          if (!thinkEl) { thinkEl = addThinking(); thinkBody = thinkEl.querySelector(".body"); }
+          thinkBody.textContent += d.text;
+          chatEl.scrollTop = chatEl.scrollHeight;
+        } else if (ev === "token") {
+          if (!answerEl) {
+            if (thinkEl) { thinkEl.open = false; thinkEl.querySelector("summary").textContent = "размышление"; }
+            answerEl = addBubble("assistant", "");
+            answerEl.classList.add("streaming");
+          }
+          answerEl.textContent += d.text;
+          chatEl.scrollTop = chatEl.scrollHeight;
+        } else if (ev === "done") {
+          if (answerEl) answerEl.classList.remove("streaming");
+          if (d.messages) history = d.messages;
+          addMetrics(d.metrics || {}, d.elapsed_s, modelLabel);
+        } else if (ev === "error") {
+          addError(d.message);
+        }
+      }
+    }
+    if (answerEl) answerEl.classList.remove("streaming");
+  } catch (e) {
+    addError("соединение прервано: " + e);
+  } finally {
+    busy = false;
+    sendBtn.disabled = false;
+    inputEl.focus();
+    chatEl.scrollTop = chatEl.scrollHeight;
+  }
+}
+
+// --- wire-up ---
+$("composer").addEventListener("submit", (e) => { e.preventDefault(); send(); });
+inputEl.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
+});
+$("model").addEventListener("change", fillReasoning);
+$("new-chat").addEventListener("click", newChat);
+for (const id of ["temperature", "max-tokens", "top-p"]) {
+  $(id).addEventListener("input", scheduleSaveParams);
+}
+$("auto-route").addEventListener("change", () => { applyAutoRouteUI(); scheduleSaveParams(); });
+$("srv-start").addEventListener("click", () => srvAction("start"));
+$("srv-stop").addEventListener("click", () => srvAction("stop"));
+$("doctor-btn").addEventListener("click", showDoctor);
+$("modal-close").addEventListener("click", () => $("modal").classList.add("hidden"));
+$("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").classList.add("hidden"); });
+
+loadParams();
+refreshStatus();
+refreshSessions();
+refreshServerStatus();
+setInterval(() => { refreshStatus(); refreshServerStatus(); }, 15000);

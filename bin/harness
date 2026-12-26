@@ -1,0 +1,4 @@
+#!/bin/bash
+# My Harness — глобальная обёртка (этап 1)
+export PYTHONPATH="/Users/alexander/my_hurness/harness${PYTHONPATH:+:$PYTHONPATH}"
+exec python3 -m harness.cli "$@"

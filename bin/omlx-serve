@@ -1,0 +1,97 @@
+#!/bin/bash
+# omlx-serve — простой запуск oMLX для My Harness (RUNBOOK.md: только вручную, по явной команде).
+#
+#   omlx-serve            — запустить (дефолты: порт 8125, корень моделей ~/models,
+#                           memory-guard off, SSD-кэш ~/omlx-cache, лог bench/omlx_srv.log)
+#   omlx-serve -p 8126    — тот же запуск на другом порту
+#   omlx-serve status     — жив ли сервер, какие модели обнаружены/загружены
+#   omlx-serve stop       — остановить и убедиться, что чисто
+#
+# Переопределяемые переменные: OMLX, MODEL_DIR, SSD_CACHE, LOG, PORT.
+set -u
+
+# Абсолютные пути намеренно (не $HOME): у разных оболочек HOME может указывать
+# в разные места; скрипт персональный, переопределение — через переменные окружения.
+OMLX="${OMLX:-/Users/alexander/.venvs-omlx/bin/omlx}"
+MODEL_DIR="${MODEL_DIR:-/Users/alexander/models}"
+SSD_CACHE="${SSD_CACHE:-/Users/alexander/omlx-cache}"
+LOG="${LOG:-/Users/alexander/my_hurness/bench/omlx_srv.log}"
+PORT=8125
+CMD=start
+
+while [ $# -gt 0 ]; do
+  case "$1" in
+    -p|--port) PORT="$2"; shift 2 ;;
+    stop|status|start) CMD="$1"; shift ;;
+    *) echo "Неизвестный аргумент: $1 (ожидалось: -p PORT | start | stop | status)"; exit 1 ;;
+  esac
+done
+
+is_listening() { lsof -iTCP:"$PORT" -sTCP:LISTEN -t >/dev/null 2>&1; }
+
+show_models() {
+  curl -s -m 3 "http://127.0.0.1:$PORT/v1/models/status" 2>/dev/null | python3 -c '
+import json,sys
+try: d=json.load(sys.stdin)
+except Exception: sys.exit(0)
+for m in d.get("models", []):
+    if m.get("is_hidden"):   # скрытые в model_settings.json не показываем
+        continue
+    sz=(m.get("actual_size") or m.get("resident_estimated_size") or 0)/2**30
+    if m.get("loaded"): st="загружена, %.1f GB" % sz
+    elif m.get("is_loading"): st="загружается..."
+    else: st="не загружена (ленивая)"
+    print("  %s: %s" % (m.get("id","?"), st))
+' 2>/dev/null
+}
+
+case "$CMD" in
+  start)
+    if is_listening; then
+      echo "Сервер уже слушает порт $PORT — повторный запуск не нужен (защита от 'двойной вставки')."
+      show_models
+      echo "Статус: omlx-serve status   Стоп: omlx-serve stop"
+      exit 0
+    fi
+    "$OMLX" serve --model-dir "$MODEL_DIR" --host 127.0.0.1 --port "$PORT" \
+      --memory-guard off --paged-ssd-cache-dir "$SSD_CACHE" > "$LOG" 2>&1 &
+    PID=$!
+    printf 'Запуск oMLX на порту %s' "$PORT"
+    for i in $(seq 1 90); do
+      if curl -s -m 2 "http://127.0.0.1:$PORT/v1/models" >/dev/null 2>&1; then
+        echo " — готов за ${i}с (PID $PID, лог: $LOG)"
+        show_models
+        echo "Первый запрос прогреет модель: 35B ~15–40с, 2B ~4–12с"
+        exit 0
+      fi
+      if ! kill -0 "$PID" 2>/dev/null; then
+        echo " — process умер. Последние строки лога:"
+        tail -5 "$LOG"; exit 1
+      fi
+      printf '.'; sleep 1
+    done
+    echo " — таймаут 90с. Лог: $LOG"; exit 1
+    ;;
+  stop)
+    pkill -f "omlx serve" 2>/dev/null || true
+    pkill -f omlx-server 2>/dev/null || true
+    sleep 2
+    if is_listening; then
+      echo "Порт $PORT всё ещё занят:"; lsof -iTCP:"$PORT" -sTCP:LISTEN | tail -2; exit 1
+    fi
+    if pgrep -fl omlx >/dev/null 2>&1; then
+      echo "Предупреждение: остались процессы omlx:"; pgrep -fl omlx
+    else
+      echo "CLEAN — сервер остановлен, порт $PORT свободен"
+    fi
+    ;;
+  status)
+    if is_listening; then
+      echo "oMLX запущен (порт $PORT):"
+      lsof -iTCP:"$PORT" -sTCP:LISTEN | tail -1
+      show_models
+    else
+      echo "Не запущен (порт $PORT свободен). Запуск: omlx-serve"
+    fi
+    ;;
+esac

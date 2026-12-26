@@ -1,0 +1,303 @@
+"""PONY HARNESS server (PLAN фаза 1, M1): чат со стримингом, селектор моделей
+и reasoning-уровней. Тонкий слой поверх существующего ядра: Router.resolve()
+даёт бэкенд+модель, b.chat(stream=True) — итератор StreamChunk; здесь только
+релейStreamChunk -> SSE + сессии + UI.
+
+Запуск: `harness serve` (или `python -m harness.server.app` для отладки).
+oMLX при этом должен быть запущен отдельно (RUNBOOK: только явная команда).
+"""
+import json
+import time
+from pathlib import Path
+
+from fastapi import FastAPI, Request
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+
+from ..agent.session import SessionStore
+from ..backends.base import BackendError, BackendUnavailable
+from ..config import Config
+from ..doctor import run_doctor
+from ..route import classify as route_classify
+from ..router import Router
+from . import omlxctl
+from .reasoning import DEFAULT_BUDGETS, LEVELS, available_levels, budget_for, build_ctk, caps_for
+
+STATIC = Path(__file__).resolve().parent / "static"
+
+
+class ServerCtl:
+    """Обёртка над omlxctl с фиксированным base_url (инъектируется в тесты)."""
+
+    def __init__(self, base_url: str):
+        self.base_url = base_url
+
+    def start(self):
+        return omlxctl.start(self.base_url)
+
+    def stop(self):
+        return omlxctl.stop(self.base_url)
+
+    def status(self):
+        return omlxctl.status(self.base_url)
+
+SYSTEM_PROMPT = (
+    "Ты — PONY HARNESS, локальный ассистент на Apple Silicon (oMLX/MLX). "
+    "Отвечай по-русски, если пользователь не попросил иначе. Кратко и по делу."
+)
+
+
+def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
+    cfg = cfg or Config.load()
+    srv = cfg.data.get("server", {}) or {}
+    router = router or Router(cfg)
+    sessions = SessionStore(srv.get("sessions_dir")
+                            or str(Path(cfg.agent.get("sessions_dir", ".")) / "web"))
+    budgets = (srv.get("reasoning") or {}).get("budgets") or DEFAULT_BUDGETS
+    cfg_caps = srv.get("model_caps") or {}
+    params = srv.get("params") or {}
+    ctl = omlx_ctl or ServerCtl((cfg.backends.get("omlx") or {}).get(
+        "base_url", "http://127.0.0.1:8125/v1"))
+    system_prompt = srv.get("system_prompt") or SYSTEM_PROMPT
+    default_model = srv.get("default_model")
+    if not default_model:
+        # фолбэк: default-бэкенд роутера → его default_model (наш случай: oMLX)
+        default_backend = cfg.router.get("default")
+        if default_backend:
+            try:
+                default_model = cfg.backend_cfg(default_backend).get("default_model")
+            except KeyError:
+                pass
+
+    app = FastAPI(title="PONY HARNESS", version="0.1.0")
+    app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
+
+    # --- страницы и статус ---
+
+    @app.get("/", include_in_schema=False)
+    def index():
+        return FileResponse(str(STATIC / "index.html"))
+
+    @app.get("/api/status")
+    def status():
+        rows = []
+        for name, ok, models_or_err in router.status():
+            rows.append({"backend": name, "ok": ok,
+                         "models": models_or_err if ok else None,
+                         "error": None if ok else str(models_or_err)})
+        return {"ok": any(r["ok"] for r in rows), "backends": rows}
+
+    @app.get("/api/models")
+    def models():
+        """Список моделей + доступные reasoning-уровни (для селектора UI)."""
+        out = []
+        seen = set()
+        for name, ok, models_or_err in router.status():
+            if not ok or not isinstance(models_or_err, list):
+                continue
+            for mid in models_or_err:
+                if mid in seen:
+                    continue
+                seen.add(mid)
+                out.append({"id": mid,
+                            "levels": available_levels(mid, cfg_caps),
+                            "caps": caps_for(mid, cfg_caps),
+                            "backend": name})
+        return {"default": default_model, "levels": list(LEVELS), "models": out}
+
+    # --- параметры (round-trip с config.json, PLAN M2) ---
+
+    def current_params():
+        ar = cfg.auto_route
+        return {"temperature": params.get("temperature", 0.6),
+                "max_tokens": params.get("max_tokens", 2048),
+                "top_p": params.get("top_p", 1.0),
+                "auto_route": bool(ar.get("enabled")),
+                "light_model": ar.get("light_model"),
+                "budgets": budgets}
+
+    @app.get("/api/params")
+    def get_params():
+        return current_params()
+
+    @app.put("/api/params")
+    async def put_params(request: Request):
+        body = await request.json()
+        p = dict(params)
+        errors = []
+        if "temperature" in body:
+            try:
+                v = float(body["temperature"])
+                if not 0.0 <= v <= 2.0:
+                    raise ValueError
+                p["temperature"] = v
+            except (TypeError, ValueError):
+                errors.append("temperature: число в [0, 2]")
+        if "max_tokens" in body:
+            try:
+                v = int(body["max_tokens"])
+                if not 1 <= v <= 131072:
+                    raise ValueError
+                p["max_tokens"] = v
+            except (TypeError, ValueError):
+                errors.append("max_tokens: целое в [1, 131072]")
+        if "top_p" in body:
+            try:
+                v = float(body["top_p"])
+                if not 0.0 < v <= 1.0:
+                    raise ValueError
+                p["top_p"] = v
+            except (TypeError, ValueError):
+                errors.append("top_p: число в (0, 1]")
+        if errors:
+            return JSONResponse({"errors": errors}, status_code=400)
+        if "auto_route" in body:
+            cfg.data.setdefault("auto_route", {})["enabled"] = bool(body["auto_route"])
+        srv = cfg.data.setdefault("server", {})
+        srv["params"] = p
+        params.clear()
+        params.update(p)
+        saved = cfg.save()
+        out = current_params()
+        out["ok"] = True
+        out["saved"] = saved
+        return out
+
+    # --- сервер oMLX: кнопки = явные команды (RUNBOOK) ---
+
+    @app.get("/api/server/status")
+    def server_status():
+        return ctl.status()
+
+    @app.post("/api/server/start")
+    def server_start():
+        return ctl.start()
+
+    @app.post("/api/server/stop")
+    def server_stop():
+        return ctl.stop()
+
+    # --- диагностика (общая с `harness doctor`) ---
+
+    @app.get("/api/doctor")
+    def doctor():
+        rows = run_doctor(cfg)
+        return {"checks": rows, "bad": sum(1 for r in rows if r["status"] != "OK")}
+
+    # --- сессии ---
+
+    @app.get("/api/sessions")
+    def list_sessions():
+        return [{"name": n, "updated": u, "messages": c} for n, u, c in sessions.list()]
+
+    @app.get("/api/sessions/{name}")
+    def get_session(name: str):
+        msgs = sessions.load(name)
+        if msgs is None:
+            return JSONResponse({"error": "сессия не найдена"}, status_code=404)
+        return {"name": name, "messages": msgs}
+
+    @app.delete("/api/sessions/{name}")
+    def del_session(name: str):
+        p = sessions._path(name)
+        if p.exists():
+            p.unlink()
+            return {"ok": True}
+        return JSONResponse({"error": "сессия не найдена"}, status_code=404)
+
+    # --- чат со стримингом (SSE) ---
+
+    @app.post("/api/chat")
+    async def chat(request: Request):
+        body = await request.json()
+        message = (body.get("message") or "").strip()
+        if not message:
+            return JSONResponse({"error": "пустое сообщение"}, status_code=400)
+        history = body.get("history") or []
+        model = body.get("model") or default_model
+        level = body.get("reasoning") or "off"
+        temperature = float(body.get("temperature", params.get("temperature", 0.6)))
+        max_tokens = int(body.get("max_tokens", params.get("max_tokens", 2048)))
+        top_p = body.get("top_p", params.get("top_p"))
+        session_name = body.get("session") or "web"
+
+        try:
+            ctk = build_ctk(model, level, cfg_caps=cfg_caps)
+            budget = budget_for(model, level, budgets=budgets, cfg_caps=cfg_caps)
+        except ValueError as e:
+            return JSONResponse({"error": str(e)}, status_code=400)
+
+        def event(name, data):
+            return f"event: {name}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+        def gen():
+            nonlocal model
+            messages = ([{"role": "system", "content": system_prompt}] if system_prompt else []) \
+                + list(history) + [{"role": "user", "content": message}]
+            # auto-route (тумблер в UI → config.json): лёгкие задачи → light-модель
+            auto = None
+            ar = cfg.auto_route
+            if ar.get("enabled") and ar.get("light_model"):
+                verdict, _meta = route_classify(router, message, cfg)
+                auto = verdict
+                if verdict == "light":
+                    model = ar["light_model"]
+            try:
+                b, mid = router.resolve(model=model)
+            except (BackendUnavailable, BackendError, KeyError) as e:
+                yield event("error", {"message": str(e)})
+                return
+            yield event("start", {"model": mid, "backend": b.name,
+                                  "reasoning": level, "auto": auto})
+            answer_parts, think_parts = [], []
+            finish = ""
+            usage = {}
+            t0 = time.time()
+            try:
+                chunks = b.chat(messages, model=mid, temperature=temperature,
+                                max_tokens=max_tokens, top_p=top_p, stream=True,
+                                chat_template_kwargs=ctk, thinking_budget=budget)
+                for ch in chunks:
+                    if ch.reasoning:
+                        think_parts.append(ch.reasoning)
+                        yield event("reasoning", {"text": ch.reasoning})
+                    if ch.content:
+                        answer_parts.append(ch.content)
+                        yield event("token", {"text": ch.content})
+                    if ch.finish_reason:
+                        finish = ch.finish_reason
+                    if ch.usage:
+                        usage = ch.usage
+            except (BackendError, BackendUnavailable) as e:
+                yield event("error", {"message": str(e)})
+                return
+            except Exception as e:  # noqa: BLE001 — в SSE всё наружу событием
+                yield event("error", {"message": f"{type(e).__name__}: {e}"})
+                return
+            metrics = b.extract_metrics(usage) if hasattr(b, "extract_metrics") else {}
+            answer = "".join(answer_parts)
+            # append-only: полная история + новый ответ, сессия перезаписывается атомарно
+            new_history = list(history) + [
+                {"role": "user", "content": message},
+                {"role": "assistant", "content": answer},
+            ]
+            try:
+                sessions.save(session_name, new_history,
+                              meta={"model": mid, "reasoning": level, "updated_iso":
+                                    time.strftime("%Y-%m-%dT%H:%M:%S")})
+            except Exception:
+                pass  # сессия — best effort, чат не роняем
+            yield event("done", {"finish_reason": finish, "metrics": metrics,
+                                 "elapsed_s": round(time.time() - t0, 2),
+                                 "messages": new_history})
+
+        return StreamingResponse(gen(), media_type="text/event-stream",
+                                 headers={"Cache-Control": "no-cache",
+                                          "X-Accel-Buffering": "no"})
+
+    return app
+
+
+if __name__ == "__main__":  # отладка: python -m harness.server.app
+    import uvicorn
+    uvicorn.run(create_app(), host="127.0.0.1", port=8300)
