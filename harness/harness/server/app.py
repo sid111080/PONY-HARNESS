@@ -74,6 +74,16 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                 pass
 
     app = FastAPI(title="PONY HARNESS", version="0.1.0")
+    @app.middleware("http")
+    async def no_store_cache(request, call_next):
+        """Static без кеша: старый index.html + новый app.js = мёртвый UI
+        (wire-up падает на отсутствующем элементе до инициализации)."""
+        response = await call_next(request)
+        p = request.url.path
+        if p == "/" or p.startswith("/static/"):
+            response.headers["Cache-Control"] = "no-store"
+        return response
+
     app.mount("/static", StaticFiles(directory=str(STATIC)), name="static")
 
     # --- страницы и статус ---
@@ -183,7 +193,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
 
     # --- model manager: HF через admin API oMLX (PLAN фаза 2, M3) ---
 
-    def _hf_key():
+    def _admin_key():
         """-> (key, error_response|None). Ключ: из файла либо first-run setup."""
         key = hf.load_key(cfg)
         if key:
@@ -200,7 +210,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
 
     @app.get("/api/hf/search")
     def hf_search(q: str = "", limit: int = 20, mlx_only: bool = True):
-        key, err = _hf_key()
+        key, err = _admin_key()
         if err:
             return err
         try:
@@ -212,7 +222,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
 
     @app.get("/api/hf/recommended")
     def hf_recommended(mlx_only: bool = True):
-        key, err = _hf_key()
+        key, err = _admin_key()
         if err:
             return err
         try:
@@ -223,7 +233,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
 
     @app.get("/api/hf/model-info")
     def hf_model_info(repo_id: str):
-        key, err = _hf_key()
+        key, err = _admin_key()
         if err:
             return err
         try:
@@ -238,7 +248,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         repo_id = (body.get("repo_id") or "").strip()
         if not repo_id:
             return JSONResponse({"error": "нужен repo_id"}, status_code=400)
-        key, err = _hf_key()
+        key, err = _admin_key()
         if err:
             return err
         try:
@@ -249,11 +259,37 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
 
     @app.get("/api/hf/tasks")
     def hf_tasks():
-        key, err = _hf_key()
+        key, err = _admin_key()
         if err:
             return err
         try:
             return hf.admin_get(omlx_base, key, "/admin/api/hf/tasks")
+        except hf.AdminError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
+
+    # --- локальные модели: явная загрузка/выгрузка в память (oMLX admin API) ---
+    # load блокирует до завершения (~12 с для 35B), идемпотентен, 409 если уже
+    # грузится. Выгрузка — ручной контроль правила «одна 35B в памяти» (FINDINGS §11).
+
+    @app.post("/api/models/{model_id}/load")
+    def model_load(model_id: str):
+        key, err = _admin_key()
+        if err:
+            return err
+        try:
+            return hf.admin_post(omlx_base, key,
+                                 f"/admin/api/models/{model_id}/load", timeout=300)
+        except hf.AdminError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
+
+    @app.post("/api/models/{model_id}/unload")
+    def model_unload(model_id: str):
+        key, err = _admin_key()
+        if err:
+            return err
+        try:
+            return hf.admin_post(omlx_base, key,
+                                 f"/admin/api/models/{model_id}/unload")
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
 

@@ -76,12 +76,15 @@
       <b>Model manager (Hugging Face через oMLX)</b>
       <button id="hf-close">✕</button>
     </div>
+    <div class="hf-tasks-head"><b>Локальные модели (oMLX)</b> <button id="hf-local-refresh">↻</button></div>
+    <div id="hf-local"></div>
     <div class="hf-search-row">
       <input id="hf-q" type="text" placeholder="repo id или запрос, напр. Qwen3-4B-MLX">
       <label class="switch-row"><input type="checkbox" id="hf-mlx" checked><span>только MLX</span></label>
       <button id="hf-search-btn" class="primary">Найти</button>
     </div>
     <div id="hf-results"></div>
+    <div class="hint" style="padding:0 16px 6px">Правило FINDINGS §11: держите в памяти не более одной 35B — сначала «Выгрузить», потом «Загрузить».</div>
     <div class="hf-tasks-head"><b>Загрузки</b> <button id="hf-refresh">↻</button></div>
     <div id="hf-tasks"></div>
   </div>

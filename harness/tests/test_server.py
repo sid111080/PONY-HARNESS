@@ -422,3 +422,24 @@ def test_hf_ensure_admin_key_already_set(tmp_path, monkeypatch):
 
     monkeypatch.setattr(hf, "_request", boom)
     assert hf.ensure_admin_key(cfg, "http://omlx.test") is None
+
+
+def test_model_load_unload_proxy(env, monkeypatch):
+    """Прокси явной загрузки/выгрузки модели в oMLX admin API."""
+    from harness.server import hf
+
+    client, fb, cfg = env
+    monkeypatch.setattr(hf, "load_key", lambda c: "testkey")
+    calls = []
+
+    def fake_post(base, key, path, **kw):
+        calls.append((key, path))
+        return {"status": "ok"}
+
+    monkeypatch.setattr(hf, "admin_post", fake_post)
+    r = client.post("/api/models/Qwen3.5-2B-MLX-4bit/load")
+    assert r.status_code == 200
+    assert calls[-1] == ("testkey", "/admin/api/models/Qwen3.5-2B-MLX-4bit/load")
+    r = client.post("/api/models/Qwen3.5-2B-MLX-4bit/unload")
+    assert r.status_code == 200
+    assert calls[-1][1].endswith("/unload")

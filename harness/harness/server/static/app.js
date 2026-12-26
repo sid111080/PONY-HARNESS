@@ -330,9 +330,62 @@ let hfTimer = null;
 
 function hfOpen() {
   $("hf-modal").classList.remove("hidden");
+  hfLocal();
   hfTasks();
   clearInterval(hfTimer);
   hfTimer = setInterval(hfTasks, 3000);
+}
+
+async function hfLocal() {
+  const box = $("hf-local");
+  if (!box) return;
+  box.innerHTML = "<div class='hint'>…</div>";
+  try {
+    const [md, st] = await Promise.all([
+      fetch("/api/models").then((x) => x.json()),
+      fetch("/api/server/status").then((x) => x.json()),
+    ]);
+    const loadedMap = {};
+    for (const m of st.models || []) loadedMap[m.id] = m.loaded;
+    const models = md.models || [];
+    if (!models.length) { box.innerHTML = "<div class='hint'>моделей нет</div>"; return; }
+    box.innerHTML = "";
+    for (const m of models) {
+      const isLoaded = !!loadedMap[m.id];
+      const row = document.createElement("div");
+      row.className = "hf-row";
+      const name = document.createElement("span");
+      name.className = "hf-id";
+      name.textContent = m.id + (isLoaded ? " ● в памяти" : "");
+      row.appendChild(name);
+      row.appendChild(document.createElement("span"));
+      const btn = document.createElement("button");
+      if (isLoaded) {
+        btn.textContent = "⏏ Выгрузить";
+        btn.onclick = () => modelAction(m.id, "unload", btn);
+      } else {
+        btn.textContent = "⬆ Загрузить";
+        btn.onclick = () => modelAction(m.id, "load", btn);
+      }
+      row.appendChild(btn);
+      box.appendChild(row);
+    }
+  } catch (e) {
+    box.innerHTML = "<div class='error'>" + e + "</div>";
+  }
+}
+
+async function modelAction(id, action, btn) {
+  btn.disabled = true;
+  btn.textContent = action === "load" ? "… грузится" : "…";
+  try {
+    const r = await fetch(`/api/models/${encodeURIComponent(id)}/${action}`, { method: "POST" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) alert(d.error || d.detail || ("HTTP " + r.status));
+  } finally {
+    hfLocal();
+    refreshServerStatus();
+  }
 }
 
 function hfClose() {
@@ -428,6 +481,7 @@ $("hf-close").addEventListener("click", hfClose);
 $("hf-search-btn").addEventListener("click", hfSearch);
 $("hf-q").addEventListener("keydown", (e) => { if (e.key === "Enter") hfSearch(); });
 $("hf-refresh").addEventListener("click", hfTasks);
+$("hf-local-refresh").addEventListener("click", hfLocal);
 $("hf-modal").addEventListener("click", (e) => { if (e.target === $("hf-modal")) hfClose(); });
 $("modal-close").addEventListener("click", () => $("modal").classList.add("hidden"));
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").classList.add("hidden"); });
