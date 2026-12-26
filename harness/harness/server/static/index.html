@@ -73,20 +73,34 @@
 <div id="hf-modal" class="modal hidden">
   <div class="modal-box">
     <div class="modal-head">
-      <b>Model manager (Hugging Face через oMLX)</b>
+      <b>Model manager</b>
       <button id="hf-close">✕</button>
     </div>
-    <div class="hf-tasks-head"><b>Локальные модели (oMLX)</b> <button id="hf-local-refresh">↻</button></div>
-    <div id="hf-local"></div>
-    <div class="hf-search-row">
-      <input id="hf-q" type="text" placeholder="repo id или запрос, напр. Qwen3-4B-MLX">
-      <label class="switch-row"><input type="checkbox" id="hf-mlx" checked><span>только MLX</span></label>
-      <button id="hf-search-btn" class="primary">Найти</button>
+    <div class="tabs">
+      <button class="tab active" id="tab-btn-local">Локальные модели</button>
+      <button class="tab" id="tab-btn-hf">Hugging Face — загрузка</button>
     </div>
-    <div id="hf-results"></div>
-    <div class="hint" style="padding:0 16px 6px">Правило FINDINGS §11: держите в памяти не более одной 35B — сначала «Выгрузить», потом «Загрузить».</div>
-    <div class="hf-tasks-head"><b>Загрузки</b> <button id="hf-refresh">↻</button></div>
-    <div id="hf-tasks"></div>
+    <div id="pane-local" class="tab-pane">
+      <div class="hf-tasks-head"><b>Каталоги моделей на компьютере</b> <button id="dirs-refresh">↻</button></div>
+      <div id="model-dirs"></div>
+      <div class="dirs-add-row">
+        <input id="new-dir" type="text" placeholder="/Users/alexander/models — каталог с моделями">
+        <button id="dir-add" class="primary">Добавить</button>
+      </div>
+      <div class="hf-tasks-head"><b>Модели в oMLX</b> <button id="hf-local-refresh">↻</button></div>
+      <div id="hf-local"></div>
+      <div class="hint" style="padding:0 16px 10px">Правило FINDINGS §11: держите в памяти не более одной 35B — сначала «Выгрузить», потом «Загрузить».</div>
+    </div>
+    <div id="pane-hf" class="tab-pane hidden">
+      <div class="hf-search-row">
+        <input id="hf-q" type="text" placeholder="repo id или запрос, напр. Qwen3-4B-MLX">
+        <label class="switch-row"><input type="checkbox" id="hf-mlx" checked><span>только MLX</span></label>
+        <button id="hf-search-btn" class="primary">Найти</button>
+      </div>
+      <div id="hf-results"></div>
+      <div class="hf-tasks-head"><b>Загрузки</b> <button id="hf-refresh">↻</button></div>
+      <div id="hf-tasks"></div>
+    </div>
   </div>
 </div>
 

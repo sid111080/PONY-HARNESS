@@ -468,3 +468,31 @@ def test_hf_search_empty_q_returns_trending(env, monkeypatch):
     # непустой запрос → обычный search
     r = client.get("/api/hf/search?q=qwen")
     assert r.status_code == 200 and calls[-1] == "/admin/api/hf/search"
+
+
+def test_model_dirs_proxy(env, monkeypatch):
+    """GET/POST /api/model-dirs → прокси oMLX global-settings."""
+    from harness.server import hf
+
+    client, fb, cfg = env
+    monkeypatch.setattr(hf, "load_key", lambda c: "testkey")
+    calls = []
+    monkeypatch.setattr(
+        hf, "admin_get",
+        lambda base, key, path, **kw: calls.append(path)
+        or {"model": {"model_dirs": ["/a"], "effective_model_dirs": ["/a", "/a2"]}})
+    r = client.get("/api/model-dirs")
+    assert r.status_code == 200
+    d = r.json()
+    assert d["model_dirs"] == ["/a"] and d["effective"] == ["/a", "/a2"]
+
+    monkeypatch.setattr(
+        hf, "admin_post",
+        lambda base, key, path, body=None, **kw: calls.append((path, body))
+        or {"success": True})
+    r = client.post("/api/model-dirs", json={"model_dirs": ["/a", "/b"]})
+    assert r.status_code == 200
+    assert calls[-1][1] == {"model_dirs": ["/a", "/b"]}
+    # пустой список → 400 (oMLX не оставит без каталогов)
+    r = client.post("/api/model-dirs", json={"model_dirs": []})
+    assert r.status_code == 400

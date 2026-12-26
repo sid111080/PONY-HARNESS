@@ -337,13 +337,85 @@ async function send() {
 // --- model manager (HF через oMLX admin API) ---
 let hfTimer = null;
 
+let currentDirs = [];
+
 function hfOpen() {
   $("hf-modal").classList.remove("hidden");
-  hfLocal();
-  hfTasks();
-  if (!$("hf-results").children.length) hfSearch();  // пустой запрос → тренды
+  hfSwitchTab("local");  // по умолчанию — локальные модели
   clearInterval(hfTimer);
   hfTimer = setInterval(hfTasks, 3000);
+}
+
+function hfSwitchTab(which) {
+  const local = which === "local";
+  $("tab-btn-local").classList.toggle("active", local);
+  $("tab-btn-hf").classList.toggle("active", !local);
+  $("pane-local").classList.toggle("hidden", !local);
+  $("pane-hf").classList.toggle("hidden", local);
+  if (local) { hfLocal(); refreshDirs(); }
+  else { hfTasks(); if (!$("hf-results").children.length) hfSearch(); }
+}
+
+// --- каталоги моделей на компьютере (oMLX model_dirs, runtime-обновление) ---
+async function refreshDirs() {
+  const box = $("model-dirs");
+  if (!box) return;
+  box.innerHTML = "<div class='hint'>…</div>";
+  try {
+    const d = await fetch("/api/model-dirs").then((x) => x.json());
+    if (d.error) { box.innerHTML = "<div class='error'>" + d.error + "</div>"; return; }
+    currentDirs = (d.model_dirs || [])
+      .map((x) => (typeof x === "string" ? x : (x.path || x.dir || "")))
+      .filter(Boolean);
+    if (!currentDirs.length) { box.innerHTML = "<div class='hint'>каталогов нет</div>"; return; }
+    box.innerHTML = "";
+    for (const dir of currentDirs) {
+      const chip = document.createElement("span");
+      chip.className = "dir-chip";
+      const span = document.createElement("span");
+      span.textContent = dir;
+      chip.appendChild(span);
+      if (currentDirs.length > 1) {
+        const del = document.createElement("button");
+        del.className = "del";
+        del.textContent = "✕";
+        del.title = "Убрать каталог из oMLX";
+        del.onclick = () => dirRemove(dir);
+        chip.appendChild(del);
+      }
+      box.appendChild(chip);
+    }
+  } catch (e) {
+    box.innerHTML = "<div class='error'>" + e + "</div>";
+  }
+}
+
+async function dirAdd() {
+  const inp = $("new-dir");
+  const dir = inp.value.trim();
+  if (!dir) return;
+  const btn = $("dir-add");
+  btn.disabled = true;
+  try {
+    const r = await fetch("/api/model-dirs", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ model_dirs: [...currentDirs, dir] }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) alert(d.error || d.detail || ("HTTP " + r.status));
+    else { inp.value = ""; refreshDirs(); hfLocal(); }
+  } finally { btn.disabled = false; }
+}
+
+async function dirRemove(dir) {
+  if (!confirm("Убрать каталог " + dir + " из oMLX?")) return;
+  const r = await fetch("/api/model-dirs", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model_dirs: currentDirs.filter((x) => x !== dir) }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) alert(d.error || d.detail || ("HTTP " + r.status));
+  refreshDirs(); hfLocal();
 }
 
 async function hfLocal() {
@@ -499,6 +571,11 @@ $("hf-q").addEventListener("keydown", (e) => { if (e.key === "Enter") hfSearch()
 $("hf-refresh").addEventListener("click", hfTasks);
 $("hf-local-refresh").addEventListener("click", hfLocal);
 $("hf-modal").addEventListener("click", (e) => { if (e.target === $("hf-modal")) hfClose(); });
+$("tab-btn-local").addEventListener("click", () => hfSwitchTab("local"));
+$("tab-btn-hf").addEventListener("click", () => hfSwitchTab("hf"));
+$("dirs-refresh").addEventListener("click", refreshDirs);
+$("dir-add").addEventListener("click", dirAdd);
+$("new-dir").addEventListener("keydown", (e) => { if (e.key === "Enter") dirAdd(); });
 $("modal-close").addEventListener("click", () => $("modal").classList.add("hidden"));
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) $("modal").classList.add("hidden"); });
 

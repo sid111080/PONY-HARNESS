@@ -303,6 +303,42 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
 
+    # --- каталоги моделей на компьютере (oMLX model_dirs) ---
+    # GET/POST через /admin/api/global-settings (model_dirs применяется на лету,
+    # oMLX пересканирует каталоги — новые модели сразу в списке)
+
+    @app.get("/api/model-dirs")
+    def model_dirs_get():
+        key, err = _admin_key()
+        if err:
+            return err
+        try:
+            d = hf.admin_get(omlx_base, key, "/admin/api/global-settings")
+            # в ответе model_dirs вложены в ключ "model" (замерено 26.12);
+            # в запросе (POST) — плоское поле верхнего уровня
+            m = d.get("model") or {}
+            return {"model_dirs": m.get("model_dirs") or [],
+                    "effective": m.get("effective_model_dirs") or []}
+        except hf.AdminError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
+
+    @app.post("/api/model-dirs")
+    async def model_dirs_set(request: Request):
+        body = await request.json()
+        dirs = [str(x).strip() for x in (body.get("model_dirs") or [])
+                if str(x).strip()]
+        if not dirs:
+            return JSONResponse({"error": "нужен хотя бы один каталог"},
+                                status_code=400)
+        key, err = _admin_key()
+        if err:
+            return err
+        try:
+            return hf.admin_post(omlx_base, key, "/admin/api/global-settings",
+                                 {"model_dirs": dirs})
+        except hf.AdminError as e:
+            return JSONResponse({"error": str(e)}, status_code=502)
+
     # --- диагностика (общая с `harness doctor`) ---
 
     @app.get("/api/doctor")
