@@ -1,76 +1,76 @@
 {
-  "backends": {
-    "omlx": {
-      "type": "omlx",
-      "base_url": "http://127.0.0.1:8125/v1",
-      "default_model": "Qwen4-35B-A3B-MLX-4bit"
-    },
-    "llamacpp": {
-      "type": "openai_compat",
-      "base_url": "http://127.0.0.1:8126/v1"
-    },
-    "magnitude": {
-      "type": "magnitude",
-      "base_url": "http://127.0.0.1:8080/inference/v1",
-      "api_key": ""
-    }
+ "backends": {
+  "omlx": {
+   "type": "omlx",
+   "base_url": "http://127.0.0.1:8125/v1",
+   "default_model": "Qwen4-35B-A3B-MLX-4bit"
   },
-  "router": {
-    "default": "omlx",
-    "models": {
-      "Qwen4-35B-A3B-MLX-4bit": "omlx",
-      "Qwen3.5-2B-MLX-4bit": "omlx",
-      "*": "omlx"
-    }
+  "llamacpp": {
+   "type": "openai_compat",
+   "base_url": "http://127.0.0.1:8126/v1"
   },
-  "roles": {
-    "router": {
-      "model": "Qwen3.5-2B-MLX-4bit",
-      "max_tokens": 128,
-      "temperature": 0.0,
-      "no_think": true
-    }
-  },
-  "auto_route": {
-    "enabled": false,
-    "light_model": "Qwen3.5-2B-MLX-4bit",
-    "max_tokens": 8,
-    "temperature": 0.0
-  },
-  "agent": {
-    "max_steps": 10,
-    "sandbox_root": "/Users/alexander/my_hurness/sandbox",
-    "context_budget_tokens": 24000,
-    "compress_keep_recent": 6,
-    "sessions_dir": "/Users/alexander/my_hurness/sessions"
-  },
-  "server": {
-    "host": "127.0.0.1",
-    "port": 8300,
-    "omlx_hint": "omlx-serve",
-    "system_prompt": "Ты — PONY HARNESS, локальный ассистент на Apple Silicon (oMLX/MLX). Отвечай по-русски, если пользователь не просил иначе. Кратко и по делу.",
-    "reasoning": {
-      "budgets": {
-        "low": 512,
-        "medium": 2048,
-        "high": 8192
-      }
-    },
-    "params": {
-      "temperature": 0.6,
-      "max_tokens": 2048,
-      "top_p": 1.0
-    },
-    "model_caps": {}
-  },
-  "permissions": {
-    "confirm": [],
-    "deny": []
-  },
-  "mcp_servers": [],
-  "eval": {
-    "models": [
-      "Qwen4-35B-A3B-MLX-4bit"
-    ]
+  "magnitude": {
+   "type": "magnitude",
+   "base_url": "http://127.0.0.1:8080/inference/v1",
+   "api_key": ""
   }
+ },
+ "router": {
+  "default": "omlx",
+  "models": {
+   "Qwen4-35B-A3B-MLX-4bit": "omlx",
+   "Qwen3.5-2B-MLX-4bit": "omlx",
+   "*": "omlx"
+  }
+ },
+ "roles": {
+  "router": {
+   "model": "Qwen3.5-2B-MLX-4bit",
+   "max_tokens": 128,
+   "temperature": 0.0,
+   "no_think": true
+  }
+ },
+ "auto_route": {
+  "enabled": true,
+  "light_model": "Qwen3.5-2B-MLX-4bit",
+  "max_tokens": 8,
+  "temperature": 0.0
+ },
+ "agent": {
+  "max_steps": 10,
+  "sandbox_root": "/Users/alexander/my_hurness/sandbox",
+  "context_budget_tokens": 24000,
+  "compress_keep_recent": 6,
+  "sessions_dir": "/Users/alexander/my_hurness/sessions"
+ },
+ "server": {
+  "host": "127.0.0.1",
+  "port": 8300,
+  "omlx_hint": "omlx-serve",
+  "system_prompt": "Ты — PONY HARNESS, локальный ассистент на Apple Silicon (oMLX/MLX). Отвечай по-русски, если пользователь не просил иначе. Кратко и по делу.",
+  "reasoning": {
+   "budgets": {
+    "low": 512,
+    "medium": 2048,
+    "high": 8192
+   }
+  },
+  "params": {
+   "temperature": 0.9,
+   "max_tokens": 2048,
+   "top_p": 1.0
+  },
+  "model_caps": {}
+ },
+ "permissions": {
+  "confirm": [],
+  "deny": []
+ },
+ "mcp_servers": [],
+ "eval": {
+  "models": [
+   "Qwen4-35B-A3B-MLX-4bit"
+  ]
+ }
 }

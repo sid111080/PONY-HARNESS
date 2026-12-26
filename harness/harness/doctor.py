@@ -10,6 +10,15 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
+from .config import load_admin_key
+
+
+def _headers_for(cfg, name, bc) -> dict:
+    """oMLX после setup-api-key требует ключ и на /v1 (FINDINGS §20.7) —
+    без него doctor даёт ложное «бэкенд недоступен» (поймано 26.12)."""
+    key = bc.get("api_key") or (load_admin_key(cfg) if name == "omlx" else "")
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
 
 def run_doctor(cfg) -> list:
     rows = []
@@ -29,7 +38,9 @@ def run_doctor(cfg) -> list:
             add("WARN", f"{name}: нет base_url")
             continue
         try:
-            with urllib.request.urlopen(url + "/models", timeout=2) as r:
+            req = urllib.request.Request(url + "/models",
+                                         headers=_headers_for(cfg, name, bc))
+            with urllib.request.urlopen(req, timeout=2) as r:
                 ids = [m.get("id", "?") for m in _json.loads(r.read()).get("data", [])]
             add("OK", f"{name}: доступен, моделей: {len(ids)}")
         except Exception:
@@ -46,7 +57,10 @@ def run_doctor(cfg) -> list:
     if "omlx" in cfg.backends:
         try:
             _base = (cfg.backends["omlx"].get("base_url") or "").rstrip("/")
-            with urllib.request.urlopen(_base + "/models/status", timeout=3) as r:
+            _req = urllib.request.Request(
+                _base + "/models/status",
+                headers=_headers_for(cfg, "omlx", cfg.backends["omlx"]))
+            with urllib.request.urlopen(_req, timeout=3) as r:
                 _ms = _json.loads(r.read()).get("models", [])
             _loaded = [m for m in _ms if m.get("loaded")]
             if _loaded:

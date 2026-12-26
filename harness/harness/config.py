@@ -24,7 +24,7 @@ class Config:
         if not self.path:
             return False
         tmp = self.path.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(self.data, ensure_ascii=False, indent=1))
+        tmp.write_text(json.dumps(self.data, ensure_ascii=False, indent=2) + "\n")
         tmp.replace(self.path)
         return True
 

@@ -17,15 +17,18 @@ body {
   background: var(--bg);
   color: var(--text);
   font: 15px/1.45 -apple-system, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  /* окно = вьюпорт: шапка + контент, прокрутки страницы нет в принципе */
+  height: 100vh; display: flex; flex-direction: column; overflow: hidden;
 }
 
-.layout { display: flex; flex-direction: row; height: 100vh; }
+/* flex:1 вместо 100vh: раньше header(~47px) + 100vh давали прокрутку страницы */
+.layout { display: flex; flex-direction: row; flex: 1; min-height: 0; }
 header {
   display: flex; align-items: center; gap: 14px;
   padding: 8px 18px; border-bottom: 1px solid var(--border);
   background: var(--panel);
 }
-header img.logo { height: 30px; width: auto; border-radius: 7px; display: block; }
+header img.logo { height: 32px; width: 32px; border-radius: 8px; display: block; border: 1px solid var(--border); }
 header h1 { font-size: 17px; margin: 0; letter-spacing: .04em; font-weight: 700; }
 .status { margin-left: auto; color: var(--dim); font-size: 13px; }
 .status.ok { color: var(--accent); }
@@ -38,7 +41,9 @@ aside {
   border-right: 1px solid var(--border);
   padding: 12px;
   display: flex; flex-direction: column; gap: 10px;
-  overflow-y: auto; /* страховка для очень низких экранов; обычно не нужна */
+  /* без прокрутки: сессии забирают остаток (flex:1), списки прокручиваются
+     только внутри себя; auto — страховка для экстремально низких окон */
+  overflow-y: auto;
 }
 .sec {
   font-size: 11px; font-weight: 700; letter-spacing: .08em;
@@ -119,7 +124,9 @@ button.primary:hover { filter: brightness(1.1); }
   background: var(--panel2); border: 1px solid var(--border);
   border-radius: 10px; font-size: 12px;
 }
-.panel.show { display: block; }
+/* раскрытая панель может быть длинной — внутри неё свой скролл
+   (по согласованию: базовый вид без прокрутки, раскрывашки — можно) */
+.panel.show { display: block; max-height: 32vh; overflow-y: auto; }
 .panel .m {
   display: flex; justify-content: space-between; align-items: center; gap: 8px;
   padding: 4px 2px; border-bottom: 1px solid var(--border);

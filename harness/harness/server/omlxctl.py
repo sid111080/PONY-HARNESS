@@ -137,6 +137,24 @@ def status(base_url: str, api_key: str = "") -> dict:
                               "loaded": m.get("loaded"),
                               "size_gb": round((m.get("actual_size") or 0) / 2**30, 1)}
                              for m in ms]
+            # размеры всех моделей из admin API: /v1/models/status отдаёт
+            # actual_size=0 для незагруженных, admin /models — полный размер
+            # файла на диске (замерено 26.12)
+            if api_key and out.get("models"):
+                try:
+                    root = base_url.rstrip("/")
+                    root = root[:-3] if root.endswith("/v1") else root
+                    req2 = urllib.request.Request(root + "/admin/api/models")
+                    req2.add_header("Authorization", f"Bearer {api_key}")
+                    with urllib.request.urlopen(req2, timeout=3) as r2:
+                        adm = _json.loads(r2.read()).get("models", [])
+                    sizes = {m.get("id"): m.get("actual_size") or 0 for m in adm}
+                    for entry in out["models"]:
+                        sz = sizes.get(entry["id"])
+                        if sz:
+                            entry["size_gb"] = round(sz / 2**30, 1)
+                except Exception:
+                    pass
         except Exception:
             pass
     return out
