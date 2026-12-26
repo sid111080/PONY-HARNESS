@@ -110,6 +110,8 @@ button.primary:hover { filter: brightness(1.1); }
 #sessions li { overflow: hidden; white-space: nowrap; }
 #sessions li .del { border: none; background: none; color: var(--dim); padding: 0 4px; font-size: 13px; cursor: pointer; flex: none; }
 #sessions li .del:hover { color: var(--err); }
+#sessions li .st { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+#sessions li .sd { flex: none; font-size: 11px; color: var(--dim); }
 
 /* nav «Доктор / Модели» + инлайн-панели (макет) */
 .nav { margin-top: auto; display: flex; gap: 8px; }

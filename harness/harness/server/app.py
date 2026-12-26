@@ -324,7 +324,8 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
 
     @app.get("/api/sessions")
     def list_sessions():
-        return [{"name": n, "updated": u, "messages": c} for n, u, c in sessions.list()]
+        return [{"name": n, "updated": u, "messages": c, "title": t}
+                for n, u, c, t in sessions.list()]
 
     @app.get("/api/sessions/{name}")
     def get_session(name: str):

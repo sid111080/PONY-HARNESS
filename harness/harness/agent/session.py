@@ -4,6 +4,15 @@ import time
 from pathlib import Path
 
 
+def _title_of(messages, limit=60):
+    """Заголовок чата: первое сообщение пользователя, одной строкой, обрезанное."""
+    for m in messages or []:
+        if m.get("role") == "user" and (m.get("content") or "").strip():
+            t = " ".join(m["content"].split())
+            return t[:limit] + ("…" if len(t) > limit else "")
+    return ""
+
+
 class SessionStore:
     def __init__(self, dir_path):
         self.dir = Path(dir_path)
@@ -29,11 +38,13 @@ class SessionStore:
             return None
 
     def list(self):
+        """-> [(name, updated_ts, msg_count, title)], свежие сверху."""
         rows = []
         for p in sorted(self.dir.glob("*.json")):
             try:
                 d = json.loads(p.read_text())
-                rows.append((p.stem, d.get("updated", 0), len(d.get("messages", []))))
+                msgs = d.get("messages", [])
+                rows.append((p.stem, d.get("updated", 0), len(msgs), _title_of(msgs)))
             except Exception:
                 continue
         rows.sort(key=lambda r: -r[1])

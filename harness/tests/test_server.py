@@ -255,7 +255,10 @@ def test_session_saved_append_only(env):
 def test_sessions_crud(env):
     client, fb, cfg = env
     client.post("/api/chat", json={"message": "hi", "session": "s1"})
-    assert any(s["name"] == "s1" for s in client.get("/api/sessions").json())
+    rows = {s["name"]: s for s in client.get("/api/sessions").json()}
+    assert "s1" in rows
+    assert rows["s1"]["title"] == "hi"       # заголовок = первое сообщение пользователя
+    assert rows["s1"]["messages"] == 2
     assert client.delete("/api/sessions/s1").json()["ok"] is True
     assert client.get("/api/sessions/s1").status_code == 404
 

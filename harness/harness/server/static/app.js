@@ -214,20 +214,41 @@ async function refreshSessions() {
   ul.innerHTML = "";
   for (const s of list) {
     const li = document.createElement("li");
-    li.textContent = s.name + " (" + s.messages + ")";
+    const st = document.createElement("span");
+    st.className = "st";
+    st.textContent = s.title || s.name;
+    st.title = s.title || s.name;
+    const sd = document.createElement("span");
+    sd.className = "sd";
+    sd.textContent = new Date(s.updated * 1000).toLocaleString("ru-RU",
+      { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })
+      + " · " + s.messages;
     if (s.name === currentSession) li.classList.add("active");
     const del = document.createElement("span");
     del.className = "del";
     del.textContent = "✕";
+    del.title = "Удалить чат";
     del.onclick = async (e) => {
       e.stopPropagation();
+      if (!confirm("Удалить чат «" + (s.title || s.name) + "»?")) return;
       await fetch("/api/sessions/" + encodeURIComponent(s.name), { method: "DELETE" });
       refreshSessions();
     };
+    li.appendChild(st);
+    li.appendChild(sd);
     li.appendChild(del);
     li.onclick = () => loadSession(s.name);
     ul.appendChild(li);
   }
+}
+
+// при загрузке страницы восстанавливаем самый свежий чат — история не теряется
+async function initSessions() {
+  try {
+    const list = await fetch("/api/sessions").then((x) => x.json());
+    if (list.length) { await loadSession(list[0].name); return; }
+  } catch (e) { /* сервер не отвечает — покажет статус */ }
+  refreshSessions();
 }
 
 async function loadSession(name) {
@@ -241,7 +262,8 @@ async function loadSession(name) {
 }
 
 function newChat() {
-  currentSession = "web-" + new Date().toISOString().slice(0, 16).replace("T", "-");
+  currentSession = "web-" + new Date().toISOString().slice(0, 16)
+    .replace("T", "-").replace(":", "");
   history = [];
   chatEl.innerHTML = "";
   refreshSessions();
@@ -367,6 +389,7 @@ async function send() {
             addError("модель упёрлась в лимит токенов внутри размышления — " +
                      "ответ пуст. Понизьте уровень reasoning или увеличьте max_tokens");
           if (d.messages) history = d.messages;
+          refreshSessions();  // список чатов: новый/обновлённый, заголовок, счётчик
           addMetrics(d.metrics || {}, d.elapsed_s, modelLabel);
         } else if (ev === "error") {
           addError(d.message);
@@ -629,6 +652,6 @@ $("new-dir").addEventListener("keydown", (e) => { if (e.key === "Enter") dirAdd(
 
 loadParams();
 refreshStatus();
-refreshSessions();
+initSessions();
 refreshServerStatus();
 setInterval(() => { refreshStatus(); refreshServerStatus(); }, 15000);
