@@ -99,7 +99,7 @@ select:focus, input:focus, textarea:focus { outline: none; border-color: var(--a
 button { cursor: pointer; transition: background .15s, border-color .15s; }
 button:hover { border-color: var(--accent); }
 button:disabled { opacity: .5; cursor: wait; }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
+button.primary { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); font-weight: 600; }
 button.primary:hover { filter: brightness(1.1); }
 
 /* чекбокс auto-route (стиль макета) */
