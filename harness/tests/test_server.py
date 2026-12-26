@@ -358,11 +358,13 @@ def test_doctor_endpoint(env):
         assert c["msg"]
 
 
-# --- M3: ключ oMLX admin API (.omlx_admin_key) ---
+# --- M3: model manager через oMLX admin API (без ключа) ---
+# oMLX работает в локальном режиме: skip_api_key_verification=true,
+# loopback only — admin API и /v1 открыты, ключ не нужен. Старая схема
+# .omlx_admin_key удалена 26.12 (см. harness/config.py, server/hf.py).
 
-def test_router_injects_omlx_key(tmp_path):
-    """omlx-бэкенд получает ключ из .omlx_admin_key (in-memory, не в config)."""
-    from harness.config import Config, save_admin_key
+def test_router_omlx_backend_keyless(tmp_path):
+    """omlx-бэкенд не инжектит ключ: запросы идут без Authorization."""
     from harness.router import Router
 
     cfg_file = tmp_path / "config.json"
@@ -372,56 +374,39 @@ def test_router_injects_omlx_key(tmp_path):
         "router": {"default": "omlx"},
     }))
     cfg = Config.load(str(cfg_file))
-
-    # без файла ключа → пусто (запрос пойдёт без Authorization)
     assert Router(cfg)._make("omlx").api_key == ""
 
-    # с файлом → ключ инжектится
-    save_admin_key(cfg, "sekret123")
-    b = Router(cfg)._make("omlx")
-    assert b.api_key == "sekret123"
-    # и config.json не содержит секрет
-    assert "sekret123" not in cfg_file.read_text()
 
-
-def test_hf_ensure_admin_key_first_run(tmp_path, monkeypatch):
-    """Первый запуск: setup-api-key генерирует и сохраняет ключ."""
-    from harness.config import Config, admin_key_path
+def test_hf_request_401_hint(monkeypatch):
+    """401 от oMLX (флаг skip выключен) → понятная подсказка, что делать."""
+    import io
+    import urllib.error
     from harness.server import hf
 
-    cfg_file = tmp_path / "config.json"
-    cfg_file.write_text("{}")
-    cfg = Config.load(str(cfg_file))
-    calls = []
+    def fake_urlopen(req, timeout=60):
+        raise urllib.error.HTTPError(
+            req.full_url, 401, "Unauthorized", {},
+            io.BytesIO(b'{"detail":"Admin authentication required"}'))
 
-    def fake_request(base_url, path, **kw):
-        calls.append((base_url, path, kw.get("body", {}).get("api_key", "")))
-        return {"success": True}
-
-    monkeypatch.setattr(hf, "_request", fake_request)
-    key = hf.ensure_admin_key(cfg, "http://omlx.test")
-    assert key and key.startswith("pony-")
-    assert calls[0][1] == "/admin/api/setup-api-key"
-    assert admin_key_path(cfg).read_text() == key
-    # повторный вызов — ключ из файла, без обращения к oMLX
-    assert hf.ensure_admin_key(cfg, "http://omlx.test") == key
-    assert len(calls) == 1
+    monkeypatch.setattr(hf.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(hf.AdminError) as ei:
+        hf.admin_get("http://omlx.test", "/admin/api/models")
+    assert "skip_api_key_verification" in str(ei.value)
 
 
-def test_hf_ensure_admin_key_already_set(tmp_path, monkeypatch):
-    """Ключ задан externally → None (UI подскажет положить его в файл)."""
-    from harness.config import Config
+def test_admin_error_passthrough(env, monkeypatch):
+    """Ошибка admin API проксируется как 502 с текстом oMLX."""
     from harness.server import hf
 
-    cfg_file = tmp_path / "config.json"
-    cfg_file.write_text("{}")
-    cfg = Config.load(str(cfg_file))
+    client, fb, cfg = env
 
-    def boom(*a, **kw):
-        raise hf.AdminError("HTTP 400: API key is already configured")
+    def fake_post(base, path, **kw):
+        raise hf.AdminError("HTTP 500: internal")
 
-    monkeypatch.setattr(hf, "_request", boom)
-    assert hf.ensure_admin_key(cfg, "http://omlx.test") is None
+    monkeypatch.setattr(hf, "admin_post", fake_post)
+    r = client.post("/api/models/m/load")
+    assert r.status_code == 502
+    assert "HTTP 500" in r.json()["error"]
 
 
 def test_model_load_unload_proxy(env, monkeypatch):
@@ -429,20 +414,19 @@ def test_model_load_unload_proxy(env, monkeypatch):
     from harness.server import hf
 
     client, fb, cfg = env
-    monkeypatch.setattr(hf, "load_key", lambda c: "testkey")
     calls = []
 
-    def fake_post(base, key, path, **kw):
-        calls.append((key, path))
+    def fake_post(base, path, **kw):
+        calls.append(path)
         return {"status": "ok"}
 
     monkeypatch.setattr(hf, "admin_post", fake_post)
     r = client.post("/api/models/Qwen3.5-2B-MLX-4bit/load")
     assert r.status_code == 200
-    assert calls[-1] == ("testkey", "/admin/api/models/Qwen3.5-2B-MLX-4bit/load")
+    assert calls[-1] == "/admin/api/models/Qwen3.5-2B-MLX-4bit/load"
     r = client.post("/api/models/Qwen3.5-2B-MLX-4bit/unload")
     assert r.status_code == 200
-    assert calls[-1][1].endswith("/unload")
+    assert calls[-1].endswith("/unload")
 
 
 def test_hf_search_empty_q_returns_trending(env, monkeypatch):
@@ -450,10 +434,9 @@ def test_hf_search_empty_q_returns_trending(env, monkeypatch):
     from harness.server import hf
 
     client, fb, cfg = env
-    monkeypatch.setattr(hf, "load_key", lambda c: "testkey")
     calls = []
 
-    def fake_get(base, key, path, params=None, **kw):
+    def fake_get(base, path, params=None, **kw):
         calls.append(path)
         if "recommended" in path:
             return {"trending": [{"repo_id": "a/b"}, {"repo_id": "c/d"}]}
@@ -475,11 +458,10 @@ def test_model_dirs_proxy(env, monkeypatch):
     from harness.server import hf
 
     client, fb, cfg = env
-    monkeypatch.setattr(hf, "load_key", lambda c: "testkey")
     calls = []
     monkeypatch.setattr(
         hf, "admin_get",
-        lambda base, key, path, **kw: calls.append(path)
+        lambda base, path, **kw: calls.append(path)
         or {"model": {"model_dirs": ["/a"], "effective_model_dirs": ["/a", "/a2"]}})
     r = client.get("/api/model-dirs")
     assert r.status_code == 200
@@ -488,7 +470,7 @@ def test_model_dirs_proxy(env, monkeypatch):
 
     monkeypatch.setattr(
         hf, "admin_post",
-        lambda base, key, path, body=None, **kw: calls.append((path, body))
+        lambda base, path, body=None, **kw: calls.append((path, body))
         or {"success": True})
     r = client.post("/api/model-dirs", json={"model_dirs": ["/a", "/b"]})
     assert r.status_code == 200

@@ -45,17 +45,14 @@ def _pids_on_port(port: int) -> list:
         return []
 
 
-def is_running(base_url: str, api_key: str = "") -> bool:
-    """Жив ли oMLX: канонически /v1/models (после setup-api-key требует ключ),
-    фолбэк — публичный /health (жив, даже если ключ не подставлен)."""
+def is_running(base_url: str) -> bool:
+    """Жив ли oMLX: канонически /v1/models (в локальном режиме открыт, без
+    ключа), фолбэк — публичный /health."""
     root = base_url.rstrip("/")
     if root.endswith("/v1"):
         root = root[:-3]
     try:
-        req = urllib.request.Request(root + "/v1/models")
-        if api_key:
-            req.add_header("Authorization", f"Bearer {api_key}")
-        with urllib.request.urlopen(req, timeout=3) as r:
+        with urllib.request.urlopen(root + "/v1/models", timeout=3) as r:
             return r.status == 200
     except Exception:
         pass
@@ -66,9 +63,9 @@ def is_running(base_url: str, api_key: str = "") -> bool:
         return False
 
 
-def start(base_url: str, log_path: str | None = None, api_key: str = "") -> dict:
+def start(base_url: str, log_path: str | None = None) -> dict:
     """Запуск oMLX по RUNBOOK-пресету. Идемпотентно: если жив — просто сообщаем."""
-    if is_running(base_url, api_key):
+    if is_running(base_url):
         return {"ok": True, "already_running": True,
                 "msg": "oMLX уже запущен"}
     home = _home()
@@ -92,7 +89,7 @@ def start(base_url: str, log_path: str | None = None, api_key: str = "") -> dict
     # ждём поднятия до 20 с
     for _ in range(40):
         time.sleep(0.5)
-        if is_running(base_url, api_key):
+        if is_running(base_url):
             return {"ok": True, "pid": proc.pid, "log": str(log),
                     "msg": f"oMLX запущен (pid {proc.pid}), лог: {log}"}
     return {"ok": False, "pid": proc.pid,
@@ -118,19 +115,15 @@ def stop(base_url: str) -> dict:
     return {"ok": False, "msg": "процесс не завершился за 10 с — возможно, нужен SIGKILL"}
 
 
-def status(base_url: str, api_key: str = "") -> dict:
-    """Короткая сводка для UI: жив ли, pid, загруженные модели.
-
-    api_key: после setup-api-key oMLX требует ключ и на /v1 (замерено 26.12)."""
+def status(base_url: str) -> dict:
+    """Короткая сводка для UI: жив ли, pid, загруженные модели."""
     port = _port_of(base_url)
     pids = _pids_on_port(port)
     out = {"running": bool(pids), "pids": pids}
-    if is_running(base_url, api_key):
+    if is_running(base_url):
         try:
-            req = urllib.request.Request(base_url.rstrip("/") + "/models/status")
-            if api_key:
-                req.add_header("Authorization", f"Bearer {api_key}")
-            with urllib.request.urlopen(req, timeout=3) as r:
+            with urllib.request.urlopen(base_url.rstrip("/") + "/models/status",
+                                        timeout=3) as r:
                 import json as _json
                 ms = _json.loads(r.read()).get("models", [])
             out["models"] = [{"id": m.get("id"),
@@ -140,13 +133,12 @@ def status(base_url: str, api_key: str = "") -> dict:
             # размеры всех моделей из admin API: /v1/models/status отдаёт
             # actual_size=0 для незагруженных, admin /models — полный размер
             # файла на диске (замерено 26.12)
-            if api_key and out.get("models"):
+            if out.get("models"):
                 try:
                     root = base_url.rstrip("/")
                     root = root[:-3] if root.endswith("/v1") else root
-                    req2 = urllib.request.Request(root + "/admin/api/models")
-                    req2.add_header("Authorization", f"Bearer {api_key}")
-                    with urllib.request.urlopen(req2, timeout=3) as r2:
+                    with urllib.request.urlopen(root + "/admin/api/models",
+                                                timeout=3) as r2:
                         adm = _json.loads(r2.read()).get("models", [])
                     sizes = {m.get("id"): m.get("actual_size") or 0 for m in adm}
                     for entry in out["models"]:

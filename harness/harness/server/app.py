@@ -16,7 +16,7 @@ from fastapi.staticfiles import StaticFiles
 
 from ..agent.session import SessionStore
 from ..backends.base import BackendError, BackendUnavailable
-from ..config import Config, load_admin_key
+from ..config import Config
 from ..doctor import run_doctor
 from ..route import classify as route_classify
 from ..router import Router
@@ -29,18 +29,17 @@ STATIC = Path(__file__).resolve().parent / "static"
 class ServerCtl:
     """Обёртка над omlxctl с фиксированным base_url (инъектируется в тесты)."""
 
-    def __init__(self, base_url: str, api_key: str = ""):
+    def __init__(self, base_url: str):
         self.base_url = base_url
-        self.api_key = api_key
 
     def start(self):
-        return omlxctl.start(self.base_url, api_key=self.api_key)
+        return omlxctl.start(self.base_url)
 
     def stop(self):
         return omlxctl.stop(self.base_url)
 
     def status(self):
-        return omlxctl.status(self.base_url, api_key=self.api_key)
+        return omlxctl.status(self.base_url)
 
 SYSTEM_PROMPT = (
     "Ты — PONY HARNESS, локальный ассистент на Apple Silicon (oMLX/MLX). "
@@ -58,10 +57,25 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
     cfg_caps = srv.get("model_caps") or {}
     params = srv.get("params") or {}
     ctl = omlx_ctl or ServerCtl((cfg.backends.get("omlx") or {}).get(
-        "base_url", "http://127.0.0.1:8125/v1"),
-        api_key=load_admin_key(cfg) or "")
+        "base_url", "http://127.0.0.1:8125/v1"))
     # base_url для admin API (без /v1): needed for HF endpoints
     omlx_base = ctl.base_url.replace("/v1", "") if ctl.base_url.endswith("/v1") else ctl.base_url
+
+    # контекстные окна моделей из admin API oMLX (для строки «контекст» в UI);
+    # кэш per-model: размер окна у модели статичен, обновляем только при промахе
+    ctx_windows: dict = {}
+
+    def ctx_window(mid: str) -> int:
+        if mid not in ctx_windows:
+            try:
+                d = hf.admin_get(omlx_base, "/admin/api/models", timeout=5)
+                for m in d.get("models") or []:
+                    if m.get("id") and m.get("model_context_length"):
+                        ctx_windows[m["id"]] = m["model_context_length"]
+            except Exception:
+                pass  # oMLX недоступен — просто не покажем контекст
+        return ctx_windows.get(mid) or 0
+
     system_prompt = srv.get("system_prompt") or SYSTEM_PROMPT
     default_model = srv.get("default_model")
     if not default_model:
@@ -192,39 +206,23 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         return ctl.stop()
 
     # --- model manager: HF через admin API oMLX (PLAN фаза 2, M3) ---
-
-    def _admin_key():
-        """-> (key, error_response|None). Ключ: из файла либо first-run setup."""
-        key = hf.load_key(cfg)
-        if key:
-            return key, None
-        try:
-            key = hf.ensure_admin_key(cfg, omlx_base)
-        except hf.AdminError as e:
-            return None, JSONResponse({"error": f"oMLX admin API: {e}"}, status_code=502)
-        if not key:
-            return None, JSONResponse(
-                {"error": "ключ admin oMLX уже задан externally — скопируйте его "
-                          "в harness/.omlx_admin_key"}, status_code=503)
-        return key, None
+    # без ключа: oMLX работает с skip_api_key_verification (loopback only).
+    # 401 → hf.AdminError с подсказкой включить флаг (см. server/hf.py).
 
     @app.get("/api/hf/search")
     def hf_search(q: str = "", limit: int = 20, mlx_only: bool = True):
-        key, err = _admin_key()
-        if err:
-            return err
         # oMLX требует непустой q (400 иначе, даже пробел — замерено 26.12);
         # пустой запрос → тренды/recommended (полезный дефолт для «Найти»)
         if not q.strip():
             try:
-                d = hf.admin_get(omlx_base, key, "/admin/api/hf/recommended",
+                d = hf.admin_get(omlx_base, "/admin/api/hf/recommended",
                                  params={"mlx_only": str(mlx_only).lower()})
             except hf.AdminError as e:
                 return JSONResponse({"error": str(e)}, status_code=502)
             items = d.get("trending") or d.get("recommended") or d.get("models") or []
             return {"models": items[:limit], "source": "recommended"}
         try:
-            return hf.admin_get(omlx_base, key, "/admin/api/hf/search",
+            return hf.admin_get(omlx_base, "/admin/api/hf/search",
                                 params={"q": q, "limit": limit,
                                         "mlx_only": str(mlx_only).lower()})
         except hf.AdminError as e:
@@ -232,22 +230,16 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
 
     @app.get("/api/hf/recommended")
     def hf_recommended(mlx_only: bool = True):
-        key, err = _admin_key()
-        if err:
-            return err
         try:
-            return hf.admin_get(omlx_base, key, "/admin/api/hf/recommended",
+            return hf.admin_get(omlx_base, "/admin/api/hf/recommended",
                                 params={"mlx_only": str(mlx_only).lower()})
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
 
     @app.get("/api/hf/model-info")
     def hf_model_info(repo_id: str):
-        key, err = _admin_key()
-        if err:
-            return err
         try:
-            return hf.admin_get(omlx_base, key, "/admin/api/hf/model-info",
+            return hf.admin_get(omlx_base, "/admin/api/hf/model-info",
                                 params={"repo_id": repo_id})
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
@@ -258,22 +250,16 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         repo_id = (body.get("repo_id") or "").strip()
         if not repo_id:
             return JSONResponse({"error": "нужен repo_id"}, status_code=400)
-        key, err = _admin_key()
-        if err:
-            return err
         try:
-            return hf.admin_post(omlx_base, key, "/admin/api/hf/download",
+            return hf.admin_post(omlx_base, "/admin/api/hf/download",
                                  {"repo_id": repo_id, "files": body.get("files")})
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
 
     @app.get("/api/hf/tasks")
     def hf_tasks():
-        key, err = _admin_key()
-        if err:
-            return err
         try:
-            return hf.admin_get(omlx_base, key, "/admin/api/hf/tasks")
+            return hf.admin_get(omlx_base, "/admin/api/hf/tasks")
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
 
@@ -283,22 +269,16 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
 
     @app.post("/api/models/{model_id}/load")
     def model_load(model_id: str):
-        key, err = _admin_key()
-        if err:
-            return err
         try:
-            return hf.admin_post(omlx_base, key,
+            return hf.admin_post(omlx_base,
                                  f"/admin/api/models/{model_id}/load", timeout=300)
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
 
     @app.post("/api/models/{model_id}/unload")
     def model_unload(model_id: str):
-        key, err = _admin_key()
-        if err:
-            return err
         try:
-            return hf.admin_post(omlx_base, key,
+            return hf.admin_post(omlx_base,
                                  f"/admin/api/models/{model_id}/unload")
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
@@ -309,11 +289,8 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
 
     @app.get("/api/model-dirs")
     def model_dirs_get():
-        key, err = _admin_key()
-        if err:
-            return err
         try:
-            d = hf.admin_get(omlx_base, key, "/admin/api/global-settings")
+            d = hf.admin_get(omlx_base, "/admin/api/global-settings")
             # в ответе model_dirs вложены в ключ "model" (замерено 26.12);
             # в запросе (POST) — плоское поле верхнего уровня
             m = d.get("model") or {}
@@ -330,11 +307,8 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         if not dirs:
             return JSONResponse({"error": "нужен хотя бы один каталог"},
                                 status_code=400)
-        key, err = _admin_key()
-        if err:
-            return err
         try:
-            return hf.admin_post(omlx_base, key, "/admin/api/global-settings",
+            return hf.admin_post(omlx_base, "/admin/api/global-settings",
                                  {"model_dirs": dirs})
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
@@ -437,6 +411,12 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                 yield event("error", {"message": f"{type(e).__name__}: {e}"})
                 return
             metrics = b.extract_metrics(usage) if hasattr(b, "extract_metrics") else {}
+            # заполнение контекстного окна: prompt (вся история) + completion
+            used = (usage.get("prompt_tokens") or 0) + (usage.get("completion_tokens") or 0)
+            win = ctx_window(mid)
+            if used and win:
+                metrics["ctx_used"] = used
+                metrics["ctx_total"] = win
             answer = "".join(answer_parts)
             # append-only: полная история + новый ответ, сессия перезаписывается атомарно
             new_history = list(history) + [

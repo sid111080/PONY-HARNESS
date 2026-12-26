@@ -147,12 +147,13 @@ async function srvAction(action) {
 // --- доктор ---
 // --- инлайн «Доктор»/«Модели»: nav-кнопки + панели внизу сайдбара (макет) ---
 function navToggle(which) {
-  const doc = which === "doctor";
-  $("nav-doctor").classList.toggle("on", doc);
-  $("nav-models").classList.toggle("on", !doc);
-  $("docpanel").classList.toggle("show", doc);
-  $("modpanel").classList.toggle("show", !doc);
-  if (doc) renderDoctor(); else renderModPanel();
+  // «Модели» — прежнее полное меню (модалка: локальные + HF-загрузка);
+  // «Доктор» — инлайн-панель внизу сайдбара
+  if (which === "models") { hfOpen("local"); return; }
+  const show = !$("docpanel").classList.contains("show");
+  $("nav-doctor").classList.toggle("on", show);
+  $("docpanel").classList.toggle("show", show);
+  if (show) renderDoctor();
 }
 
 async function renderDoctor() {
@@ -197,64 +198,6 @@ async function renderDoctor() {
     btn.addEventListener("click", renderDoctor);
     rf.appendChild(btn);
     box.appendChild(rf);
-  } catch (e) {
-    box.textContent = "";
-    const er = document.createElement("div");
-    er.className = "error";
-    er.textContent = "ошибка: " + e;
-    box.appendChild(er);
-  }
-}
-
-async function renderModPanel() {
-  const box = $("modpanel");
-  box.textContent = "";
-  const note = document.createElement("div");
-  note.className = "note";
-  note.textContent = "…";
-  box.appendChild(note);
-  try {
-    const [md, st] = await Promise.all([
-      fetch("/api/models").then((x) => x.json()),
-      fetch("/api/server/status").then((x) => x.json()),
-    ]);
-    const loadedMap = {}, sizeMap = {};
-    for (const m of st.models || []) { loadedMap[m.id] = !!m.loaded; sizeMap[m.id] = m.size_gb; }
-    box.textContent = "";
-    const models = md.models || [];
-    if (!models.length) {
-      const e0 = document.createElement("div");
-      e0.className = "note";
-      e0.textContent = "моделей нет";
-      box.appendChild(e0);
-    }
-    for (const m of models) {
-      const row = document.createElement("div");
-      row.className = "m";
-      const nm = document.createElement("span");
-      nm.className = "nm";
-      nm.textContent = m.id.replace("-MLX-4bit", "") + (loadedMap[m.id] ? " ●" : "");
-      const val = document.createElement("span");
-      val.className = "val";
-      val.textContent = sizeMap[m.id] ? sizeMap[m.id] + "GB" : "—";
-      const btn = document.createElement("button");
-      if (loadedMap[m.id]) {
-        btn.textContent = "⏏ выгрузить";
-        btn.addEventListener("click", () => modelAction(m.id, "unload", btn));
-      } else {
-        btn.textContent = "⬆ загрузить";
-        btn.addEventListener("click", () => modelAction(m.id, "load", btn));
-      }
-      row.appendChild(nm); row.appendChild(val); row.appendChild(btn);
-      box.appendChild(row);
-    }
-    const hfRow = document.createElement("div");
-    hfRow.className = "m";
-    const hfBtn = document.createElement("button");
-    hfBtn.textContent = "+ скачать с HF";
-    hfBtn.addEventListener("click", () => { hfClose(); hfOpen("hf"); });
-    hfRow.appendChild(hfBtn);
-    box.appendChild(hfRow);
   } catch (e) {
     box.textContent = "";
     const er = document.createElement("div");
@@ -334,6 +277,11 @@ function addMetrics(m, elapsed, modelLabel) {
   div.className = "metrics";
   const parts = [];
   if (modelLabel) parts.push("модель: " + modelLabel);
+  if (m.ctx_total) {
+    const pct = Math.round(m.ctx_used * 100 / m.ctx_total);
+    parts.push("контекст " + m.ctx_used.toLocaleString("ru-RU") + "/"
+      + m.ctx_total.toLocaleString("ru-RU") + " (" + pct + "%)");
+  }
   if (m.gen_tps) parts.push("gen " + Math.round(m.gen_tps) + " t/s");
   if (m.prefill_tps) parts.push("prefill " + Math.round(m.prefill_tps) + " t/s");
   if (m.ttft_s) parts.push("ttft " + m.ttft_s + " s");
@@ -440,7 +388,7 @@ let currentDirs = [];
 
 function hfOpen(tab) {
   $("hf-modal").classList.remove("hidden");
-  hfSwitchTab(tab || "local");  // из панели «Модели» приходят сразу на вкладку HF
+  hfSwitchTab(tab || "local");  // tab: local | hf
   clearInterval(hfTimer);
   hfTimer = setInterval(hfTasks, 3000);
 }
@@ -566,7 +514,6 @@ async function modelAction(id, action, btn) {
   } finally {
     hfLocal();
     refreshServerStatus();
-    if ($("modpanel").classList.contains("show")) renderModPanel();
   }
 }
 

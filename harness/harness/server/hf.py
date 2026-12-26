@@ -1,10 +1,11 @@
 """oMLX admin HF API — прокси для model manager'а (PLAN фаза 2, M3).
 
-Аутентификация: при первом запуске oMLX открывает POST /admin/api/setup-api-key
-(только loopback — см. omlx/admin/routes.py). Harness генерирует ключ, кладёт
-его в файл .omlx_admin_key рядом с config.json (chmod 600, в gitignore) и
-дальше ходит с Bearer-токеном. Если ключ задан externally (admin UI oMLX) —
-положите его в .omlx_admin_key вручную.
+Аутентификация: не нужна. oMLX работает в локальном режиме (loopback only)
+с skip_api_key_verification=true в settings.json — admin API и /v1 открыты
+без ключа (включено 26.12). Старая схема с .omlx_admin_key удалена: локальный
+ключ только создавал трение (протухший ключ в файле + закрытый setup-api-key
+= модель-менеджер в тупике). 401 теперь означает «флаг выключен» — hf
+подскажет, где его включить.
 
 Эндпоинты oMLX (схемы из openapi.json, 26.12):
   GET  /admin/api/hf/search?q&sort&limit&mlx_only&model_format&min_params&...
@@ -14,45 +15,15 @@
   GET  /admin/api/hf/tasks
 """
 import json
-import secrets
 import urllib.error
 import urllib.parse
 import urllib.request
-
-# Управление ключом переехало в config.py (нейтральный слой: router тоже его
-# использует для инжекта в omlx-бэкенд). Здесь — ре-экспорт для совместимости.
-from ..config import (ADMIN_KEY_FILENAME, admin_key_path, load_admin_key,
-                      save_admin_key)
-
-KEY_FILENAME = ADMIN_KEY_FILENAME
-key_path = admin_key_path
-load_key = load_admin_key
-save_key = save_admin_key
-
 
 class AdminError(RuntimeError):
     pass
 
 
-def ensure_admin_key(cfg, base_url: str, timeout: int = 15):
-    """Ключ admin API: из файла, либо first-run setup. None — если ключ
-    уже задан в oMLX ( externally) и мы его не знаем."""
-    key = load_key(cfg)
-    if key:
-        return key
-    new_key = "pony-" + secrets.token_urlsafe(24)
-    try:
-        _request(base_url, "/admin/api/setup-api-key", method="POST",
-                 body={"api_key": new_key, "api_key_confirm": new_key}, timeout=timeout)
-    except AdminError as e:
-        if "already configured" in str(e):
-            return None
-        raise
-    save_key(cfg, new_key)
-    return new_key
-
-
-def _request(base_url: str, path: str, *, method="GET", body=None, key=None,
+def _request(base_url: str, path: str, *, method="GET", body=None,
              params=None, timeout=60):
     url = base_url.rstrip("/") + path
     if params:
@@ -60,8 +31,6 @@ def _request(base_url: str, path: str, *, method="GET", body=None, key=None,
     data = json.dumps(body).encode() if body is not None else None
     req = urllib.request.Request(url, data=data, method=method,
                                  headers={"Content-Type": "application/json"})
-    if key:
-        req.add_header("Authorization", f"Bearer {key}")
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             raw = r.read()
@@ -72,6 +41,11 @@ def _request(base_url: str, path: str, *, method="GET", body=None, key=None,
             detail = e.read().decode("utf-8", "replace")[:200]
         except Exception:
             pass
+        if e.code == 401:
+            raise AdminError(
+                "HTTP 401: oMLX требует admin key — включите "
+                "skip_api_key_verification в настройках oMLX (Security); "
+                "локальный режим (loopback) работает без ключа") from e
         raise AdminError(f"HTTP {e.code}: {detail}") from e
     except (urllib.error.URLError, OSError, TimeoutError) as e:
         raise AdminError(f"oMLX недоступен ({base_url}): {e}") from e
@@ -79,9 +53,9 @@ def _request(base_url: str, path: str, *, method="GET", body=None, key=None,
         raise AdminError(f"oMLX вернул не-JSON: {e}") from e
 
 
-def admin_get(base_url, key, path, params=None, timeout=60):
-    return _request(base_url, path, method="GET", key=key, params=params, timeout=timeout)
+def admin_get(base_url, path, params=None, timeout=60):
+    return _request(base_url, path, method="GET", params=params, timeout=timeout)
 
 
-def admin_post(base_url, key, path, body=None, timeout=120):
-    return _request(base_url, path, method="POST", body=body, key=key, timeout=timeout)
+def admin_post(base_url, path, body=None, timeout=120):
+    return _request(base_url, path, method="POST", body=body, timeout=timeout)

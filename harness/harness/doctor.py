@@ -10,13 +10,11 @@ import subprocess
 import urllib.request
 from pathlib import Path
 
-from .config import load_admin_key
-
 
 def _headers_for(cfg, name, bc) -> dict:
-    """oMLX после setup-api-key требует ключ и на /v1 (FINDINGS §20.7) —
-    без него doctor даёт ложное «бэкенд недоступен» (поймано 26.12)."""
-    key = bc.get("api_key") or (load_admin_key(cfg) if name == "omlx" else "")
+    """Authorization: только у бэкендов с ключом в конфиге (magnitude).
+    oMLX работает без ключа (skip_api_key_verification, loopback only)."""
+    key = bc.get("api_key") or ""
     return {"Authorization": f"Bearer {key}"} if key else {}
 
 

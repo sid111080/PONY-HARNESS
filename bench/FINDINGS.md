@@ -808,3 +808,12 @@ pruner-маркеров в ~/.dsh/sessions нет → вероятнее суб�
    gitignore — секрет не в git); Router инжектит его in-memory в omlx-бэкенд;
    `omlxctl.is_running` проверяет /v1/models с ключом, фолбэк — /health.
    Без инжекта статус/старт/чат ломаются с 401 (поймано живьём 26.12).
+   **Обновление 26.12 (ключ убран совсем)**: схема отменена — локальному
+   инференсу ключ не нужен. В oMLX включён `auth.skip_api_key_verification=true`
+   (loopback only): admin API и /v1 открыты без ключа. Флаг включён через
+   `POST /admin/api/global-settings` (Bearer = старый ключ, применилось на лету,
+   без рестарта: `runtime_applied: ["skip_api_key_verification"]`); `api_key` в
+   `~/.omlx/settings.json` очищен до "". Файл `.omlx_admin_key` и вся ключевая
+   логика harness удалены (config/router/doctor/omlxctl/hf/app); при 401
+   возвращается подсказка включить флаг. oMLX отказывается ставить skip для
+   non-loopback bind — защита «открытый сервер только на localhost» сохранена.
