@@ -213,6 +213,16 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         key, err = _admin_key()
         if err:
             return err
+        # oMLX требует непустой q (400 иначе, даже пробел — замерено 26.12);
+        # пустой запрос → тренды/recommended (полезный дефолт для «Найти»)
+        if not q.strip():
+            try:
+                d = hf.admin_get(omlx_base, key, "/admin/api/hf/recommended",
+                                 params={"mlx_only": str(mlx_only).lower()})
+            except hf.AdminError as e:
+                return JSONResponse({"error": str(e)}, status_code=502)
+            items = d.get("trending") or d.get("recommended") or d.get("models") or []
+            return {"models": items[:limit], "source": "recommended"}
         try:
             return hf.admin_get(omlx_base, key, "/admin/api/hf/search",
                                 params={"q": q, "limit": limit,

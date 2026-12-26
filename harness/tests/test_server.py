@@ -443,3 +443,28 @@ def test_model_load_unload_proxy(env, monkeypatch):
     r = client.post("/api/models/Qwen3.5-2B-MLX-4bit/unload")
     assert r.status_code == 200
     assert calls[-1][1].endswith("/unload")
+
+
+def test_hf_search_empty_q_returns_trending(env, monkeypatch):
+    """Пустой q: oMLX отдаёт 400, поэтому прокси возвращает тренды (recommended)."""
+    from harness.server import hf
+
+    client, fb, cfg = env
+    monkeypatch.setattr(hf, "load_key", lambda c: "testkey")
+    calls = []
+
+    def fake_get(base, key, path, params=None, **kw):
+        calls.append(path)
+        if "recommended" in path:
+            return {"trending": [{"repo_id": "a/b"}, {"repo_id": "c/d"}]}
+        return {"models": []}
+
+    monkeypatch.setattr(hf, "admin_get", fake_get)
+    r = client.get("/api/hf/search?q=")
+    assert r.status_code == 200
+    d = r.json()
+    assert d["source"] == "recommended" and len(d["models"]) == 2
+    assert calls[-1] == "/admin/api/hf/recommended"
+    # непустой запрос → обычный search
+    r = client.get("/api/hf/search?q=qwen")
+    assert r.status_code == 200 and calls[-1] == "/admin/api/hf/search"

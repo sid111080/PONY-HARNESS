@@ -332,6 +332,7 @@ function hfOpen() {
   $("hf-modal").classList.remove("hidden");
   hfLocal();
   hfTasks();
+  if (!$("hf-results").children.length) hfSearch();  // пустой запрос → тренды
   clearInterval(hfTimer);
   hfTimer = setInterval(hfTasks, 3000);
 }
@@ -402,9 +403,15 @@ async function hfSearch() {
     const r = await fetch(`/api/hf/search?q=${q}&limit=20&mlx_only=${mlx}`);
     const d = await r.json();
     if (!r.ok) { box.innerHTML = "<div class='error'>" + (d.error || r.status) + "</div>"; return; }
-    const items = d.results || d.models || (Array.isArray(d) ? d : []);
-    if (!items.length) { box.innerHTML = "<div class='hint'>ничего не найдено</div>"; return; }
+    const items = d.models || d.trending || d.results || (Array.isArray(d) ? d : []);
     box.innerHTML = "";
+    if (d.source === "recommended" && items.length) {
+      box.innerHTML = "<div class='hint'>пустой запрос → показаны тренды MLX</div>";
+    }
+    if (!items.length) {
+      box.innerHTML += "<div class='hint'>ничего не найдено</div>";
+      return;
+    }
     for (const it of items) {
       const id = it.repo_id || it.id || it.modelId || it.model_id || JSON.stringify(it).slice(0, 60);
       const size = it.size || it.total_size || it.size_on_disk || 0;
