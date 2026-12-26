@@ -58,6 +58,8 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
     params = srv.get("params") or {}
     ctl = omlx_ctl or ServerCtl((cfg.backends.get("omlx") or {}).get(
         "base_url", "http://127.0.0.1:8125/v1"))
+    # base_url для admin API (без /v1): needed for HF endpoints
+    omlx_base = ctl.base_url.replace("/v1", "") if ctl.base_url.endswith("/v1") else ctl.base_url
     system_prompt = srv.get("system_prompt") or SYSTEM_PROMPT
     default_model = srv.get("default_model")
     if not default_model:
@@ -185,7 +187,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         if key:
             return key, None
         try:
-            key = hf.ensure_admin_key(cfg, ctl.base_url)
+            key = hf.ensure_admin_key(cfg, omlx_base)
         except hf.AdminError as e:
             return None, JSONResponse({"error": f"oMLX admin API: {e}"}, status_code=502)
         if not key:
@@ -200,7 +202,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         if err:
             return err
         try:
-            return hf.admin_get(ctl.base_url, key, "/admin/api/hf/search",
+            return hf.admin_get(omlx_base, key, "/admin/api/hf/search",
                                 params={"q": q, "limit": limit,
                                         "mlx_only": str(mlx_only).lower()})
         except hf.AdminError as e:
@@ -212,7 +214,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         if err:
             return err
         try:
-            return hf.admin_get(ctl.base_url, key, "/admin/api/hf/recommended",
+            return hf.admin_get(omlx_base, key, "/admin/api/hf/recommended",
                                 params={"mlx_only": str(mlx_only).lower()})
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
@@ -223,7 +225,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         if err:
             return err
         try:
-            return hf.admin_get(ctl.base_url, key, "/admin/api/hf/model-info",
+            return hf.admin_get(omlx_base, key, "/admin/api/hf/model-info",
                                 params={"repo_id": repo_id})
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
@@ -238,7 +240,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         if err:
             return err
         try:
-            return hf.admin_post(ctl.base_url, key, "/admin/api/hf/download",
+            return hf.admin_post(omlx_base, key, "/admin/api/hf/download",
                                  {"repo_id": repo_id, "files": body.get("files")})
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
@@ -249,7 +251,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         if err:
             return err
         try:
-            return hf.admin_get(ctl.base_url, key, "/admin/api/hf/tasks")
+            return hf.admin_get(omlx_base, key, "/admin/api/hf/tasks")
         except hf.AdminError as e:
             return JSONResponse({"error": str(e)}, status_code=502)
 
