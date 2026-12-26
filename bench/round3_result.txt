@@ -1,0 +1,17 @@
+== round3 понедельник, 21 декабря 2026 г. 19:12:31 (MSK) ==
+contending processes:
+6338 /Users/alexander/.unsloth/llama.cpp/build/bin/llama-server -m /Users/alexander/models
+7310 /Users/alexander/.unsloth/llama.cpp/build/bin/llama-server --api-key-file /Users/alex
+### llama-bench [base_mlock_r3] -lm mlock
+| qwen4exp 35B.A3B Q4_K - Medium |  33.74 GiB |    56.38 B | MTL,BLAS   |       8 |   1 |      mlock |           tg128 |         29.79 ± 7.96 |
+### server [df2_4] --spec-type draft-dflash2 -md /Users/alexander/models/qwen4/Qwen4-35B-A3B-DFlash2-BF16.gguf --spec-draft-n-max 4
+### server [df2_6] --spec-type draft-dflash2 -md /Users/alexander/models/qwen4/Qwen4-35B-A3B-DFlash2-BF16.gguf --spec-draft-n-max 6
+### server [df2_8] --spec-type draft-dflash2 -md /Users/alexander/models/qwen4/Qwen4-35B-A3B-DFlash2-BF16.gguf --spec-draft-n-max 8
+### server [mtp2_mlock] --spec-type draft-mtp --spec-draft-n-max 2
+0.14.931.992 I slot print_timing: id  0 | task 0 | prompt eval time =     570.07 ms /    43 tokens (   13.26 ms per token,    75.43 tokens per second)
+0.14.931.994 I slot print_timing: id  0 | task 0 |        eval time =    6190.47 ms /   192 tokens (   32.41 ms per token,    30.85 tokens per second)
+0.14.931.999 I slot print_timing: id  0 | task 0 | draft acceptance = 0.57303 (  102 accepted /   178 generated), mean len =  2.15
+### server [ctx16k] --spec-type draft-mtp --spec-draft-n-max 2
+-- 16k request 1 (cold) --
+-- 16k request 2 (prefix reuse) --
+DONE3

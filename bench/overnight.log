@@ -1,0 +1,18 @@
+[12-22 00:05:16] === старт ночного оркестратора, pid=14650 ===
+[12-22 00:05:17] download: попытка 1
+[12-22 00:25:17] прогресс: ~20.5 GB на диске, 0.3 ч в процессе, System-wide memory free percentage: 92% | total = 9216,00M  used = 7749,25M  free = 1466,75M  (encrypted)
+[12-22 00:45:17] прогресс: ~35.7 GB на диске, 0.7 ч в процессе, System-wide memory free percentage: 92% | total = 9216,00M  used = 7749,25M  free = 1466,75M  (encrypted)
+[12-22 00:55:28] download: snapshot_download вернулась — успех
+[12-22 00:56:17] валидация: 7/7 шардов, 35.2 GB, missing=[]
+[12-22 00:56:17] модель готова, System-wide memory free percentage: 92% | total = 9216,00M  used = 7749,25M  free = 1466,75M  (encrypted)
+[12-22 00:56:17] старт сервера на 8125, System-wide memory free percentage: 92% | total = 9216,00M  used = 7749,25M  free = 1466,75M  (encrypted)
+[12-22 00:56:21] сервер поднял oQ4e-mtp
+[12-22 00:56:38] bench: warmup готов, System-wide memory free percentage: 51% | total = 9216,00M  used = 7749,25M  free = 1466,75M  (encrypted)
+[12-22 00:57:30] bench: 23 short готово: med=85.1
+[12-22 00:58:24] bench: 5 long-warm готово
+[12-22 00:59:09] bench: cold #1: prefill=401.1 TTFT=44.7
+[12-22 00:59:55] bench: cold #2: prefill=395.1 TTFT=45.4
+[12-22 01:00:42] bench: cold #3: prefill=386.1 TTFT=46.4
+[12-22 01:00:42] отчёт записан: OVERNIGHT_RESULTS.md
+[12-22 01:00:43] сервер погашен
+[12-22 01:00:43] === ночной оркестратор завершён ===

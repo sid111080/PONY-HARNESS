@@ -1,0 +1,63 @@
+model,id,cat,passed,detail,sec,gen_tps
+Qwen4-35B-A3B-MLX-4bit,arithmetic-01,arithmetic,True,nums=[391] expect=391,19.4,3.7
+Qwen4-35B-A3B-MLX-4bit,arithmetic-02,arithmetic,False,nums=[51] expect=33,1.0,8.6
+Qwen4-35B-A3B-MLX-4bit,arithmetic-03,arithmetic,True,nums=[27] expect=27,1.0,8.8
+Qwen4-35B-A3B-MLX-4bit,arithmetic-04,arithmetic,True,nums=[25] expect=25,1.1,7.8
+Qwen4-35B-A3B-MLX-4bit,arithmetic-05,arithmetic,True,nums=[924] expect=924,1.1,8.2
+Qwen4-35B-A3B-MLX-4bit,arithmetic-06,arithmetic,True,nums=[80] expect=80,1.1,6.3
+Qwen4-35B-A3B-MLX-4bit,code-01,code,True,out='55' expect='55',4.6,21.5
+Qwen4-35B-A3B-MLX-4bit,code-02,code,True,"got=[2, 3, 5, 7, 11, 13, 17, 19, 23, 29] expect=[2, 3, 5, 7, 11, 13, 17, 19, 23, 29]",3.1,20.8
+Qwen4-35B-A3B-MLX-4bit,code-03,code,True,out='mlx from world hello' expect='mlx from world hello',3.2,20.0
+Qwen4-35B-A3B-MLX-4bit,code-04,code,True,out='29' expect='29',1.8,17.8
+Qwen4-35B-A3B-MLX-4bit,code-05,code,True,out='2' expect='2',2.7,23.3
+Qwen4-35B-A3B-MLX-4bit,code-06,code,True,"got=[1, 4, 9, 16, 25] expect=[1, 4, 9, 16, 25]",2.1,20.1
+Qwen4-35B-A3B-MLX-4bit,logic-01,logic,True,got='B' expect=B,1.2,11.3
+Qwen4-35B-A3B-MLX-4bit,logic-02,logic,True,got='C' expect=C,1.1,15.0
+Qwen4-35B-A3B-MLX-4bit,logic-03,logic,True,got='B' expect=B,1.0,13.1
+Qwen4-35B-A3B-MLX-4bit,logic-04,logic,False,nums=[5] expect=11,1.1,8.7
+Qwen4-35B-A3B-MLX-4bit,logic-05,logic,True,got='C' expect=C,1.5,8.3
+Qwen4-35B-A3B-MLX-4bit,logic-06,logic,True,got='C' expect=C,4.6,30.2
+Qwen4-35B-A3B-MLX-4bit,format-01,format,True,lines=3/3,0.6,56.6
+Qwen4-35B-A3B-MLX-4bit,format-02,format,True,year=1147 expect=1147,0.7,60.2
+Qwen4-35B-A3B-MLX-4bit,format-03,format,True,"got=[2, 4, 6, 8, 10] expect=[2, 4, 6, 8, 10]",0.6,55.9
+Qwen4-35B-A3B-MLX-4bit,format-04,format,True,words=5/5,0.9,21.7
+Qwen4-35B-A3B-MLX-4bit,format-05,format,True,Голубое,0.5,27.2
+Qwen4-35B-A3B-MLX-4bit,russian-01,russian,True,**Канберра** (Canberra).,0.5,48.5
+Qwen4-35B-A3B-MLX-4bit,russian-02,russian,True,missing=[],0.5,38.2
+Qwen4-35B-A3B-MLX-4bit,russian-03,russian,True,"Корова — слово написано правильно, ошибок нет. 🐄",0.8,32.3
+Qwen4-35B-A3B-MLX-4bit,russian-04,russian,True,**выражение** Пропущенная буква — **е**.,0.5,83.9
+Qwen4-35B-A3B-MLX-4bit,russian-05,russian,True,Стремительный,0.3,61.5
+Qwen4-35B-A3B-MLX-4bit,needle-01,needle,True,Код активации системы: **ZEBRA-42-777**.,4.4,95.9
+Qwen4-35B-A3B-MLX-4bit,needle-02,needle,True,Номер заказа клиента: **84512X**.,4.5,93.2
+Qwen4-35B-A3B-MLX-4bit,needle-03,needle,True,Петрова,2.7,28.7
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-01,arithmetic,False,nums=[] expect=391,1325.8,0
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-02,arithmetic,False,nums=[] expect=33,278.2,0
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-03,arithmetic,False,nums=[] expect=27,529.0,0
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-04,arithmetic,True,nums=[25] expect=25,185.7,3.9
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-05,arithmetic,True,nums=[924] expect=924,0.4,21.0
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-06,arithmetic,True,nums=[80] expect=80,0.3,23.9
+Qwen4-35B-A3B-oQ4e-mtp,code-01,code,True,out='55' expect='55',1.0,79.3
+Qwen4-35B-A3B-oQ4e-mtp,code-02,code,False,"код упал rc=1: File ""/tmp/harness-eval-sandbox/code-02.py"", line 1 print(*[i for i in range(2, 31) if all(i % j for",0.6,93.0
+Qwen4-35B-A3B-oQ4e-mtp,code-03,code,True,out='mlx from world hello' expect='mlx from world hello',0.6,101.8
+Qwen4-35B-A3B-oQ4e-mtp,code-04,code,True,out='29' expect='29',0.4,108.1
+Qwen4-35B-A3B-oQ4e-mtp,code-05,code,True,out='2' expect='2',0.6,108.6
+Qwen4-35B-A3B-oQ4e-mtp,code-06,code,False,"got=[1, 2, 3, 4, 5] expect=[1, 4, 9, 16, 25]",15.0,69.5
+Qwen4-35B-A3B-oQ4e-mtp,logic-01,logic,True,got='B' expect=B,0.3,31.6
+Qwen4-35B-A3B-oQ4e-mtp,logic-02,logic,False,got='B' expect=C,0.4,30.4
+Qwen4-35B-A3B-oQ4e-mtp,logic-03,logic,True,got='B' expect=B,0.3,31.6
+Qwen4-35B-A3B-oQ4e-mtp,logic-04,logic,False,"nums=[7, 10, 3, 13, 2] expect=11",0.9,88.0
+Qwen4-35B-A3B-oQ4e-mtp,logic-05,logic,True,got='C' expect=C,0.3,31.3
+Qwen4-35B-A3B-oQ4e-mtp,logic-06,logic,False,got='B' expect=C,0.3,29.4
+Qwen4-35B-A3B-oQ4e-mtp,format-01,format,True,lines=3/3,0.4,90.8
+Qwen4-35B-A3B-oQ4e-mtp,format-02,format,True,year=1147 expect=1147,0.4,96.7
+Qwen4-35B-A3B-oQ4e-mtp,format-03,format,True,"got=[2, 4, 6, 8, 10] expect=[2, 4, 6, 8, 10]",0.4,87.5
+Qwen4-35B-A3B-oQ4e-mtp,format-04,format,False,words=10/5,0.6,41.3
+Qwen4-35B-A3B-oQ4e-mtp,format-05,format,True,Голубого,0.3,38.3
+Qwen4-35B-A3B-oQ4e-mtp,russian-01,russian,True,Столица Австралии — **Канберра**.,0.3,80.1
+Qwen4-35B-A3B-oQ4e-mtp,russian-02,russian,True,missing=[],0.7,58.1
+Qwen4-35B-A3B-oQ4e-mtp,russian-03,russian,True,"**Корова** — это слово уже написано правильно. Возможно, вы имели в виду другое ",1.1,66.1
+Qwen4-35B-A3B-oQ4e-mtp,russian-04,russian,True,"**выражение** (Пропущенная буква — «ж», от слова *жать*, *выражать* — то «отдава",0.9,60.0
+Qwen4-35B-A3B-oQ4e-mtp,russian-05,russian,True,Скорый,0.3,42.3
+Qwen4-35B-A3B-oQ4e-mtp,needle-01,needle,True,Код активации системы: **ZEBRA-42-777**,4.2,94.9
+Qwen4-35B-A3B-oQ4e-mtp,needle-02,needle,True,Номер заказа клиента: **84512X**.,4.4,76.8
+Qwen4-35B-A3B-oQ4e-mtp,needle-03,needle,True,"Согласно тексту, менеджером проекта является **Петрова**.",2.8,59.2

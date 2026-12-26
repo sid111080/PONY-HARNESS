@@ -1,0 +1,26 @@
+== round2 понедельник, 21 декабря 2026 г. 17:26:44 (MSK) ==
+### llama-bench [mlock] -lm mlock
+| qwen4exp 35B.A3B Q4_K - Medium |  33.74 GiB |    56.38 B | MTL,BLAS   |       8 |   1 |      mlock |           tg128 |         47.41 ± 0.64 |
+### llama-bench [no_mmap] --no-mmap
+### server [dflash] --spec-type draft-dflash -md /Users/alexander/models/qwen4/MTP/dflash-Qwen4-35B-A3B-Q4_K_M.gguf --spec-draft-n-max 4
+0.10.303.962 I slot print_timing: id  0 | task 0 | prompt eval time =     872.85 ms /    43 tokens (   20.30 ms per token,    49.26 tokens per second)
+0.10.303.968 I slot print_timing: id  0 | task 0 |        eval time =    4319.44 ms /   192 tokens (   22.61 ms per token,    44.22 tokens per second)
+0.10.303.973 I slot print_timing: id  0 | task 0 | draft acceptance = 0.21463 (   88 accepted /   410 generated), mean len =  1.85
+### server [longctx] --spec-type draft-mtp --spec-draft-n-max 2
+-- request 1 (cold prefill) --
+0.13.664.887 I slot print_timing: id  0 | task 0 | prompt eval time =    9362.79 ms /  5692 tokens (    1.64 ms per token,   607.94 tokens per second)
+0.13.664.889 I slot print_timing: id  0 | task 0 |        eval time =    2209.20 ms /   128 tokens (   17.40 ms per token,    57.49 tokens per second)
+-- request 2 (same prefix, cache reuse) --
+0.15.958.440 I slot print_timing: id  0 | task 59 | prompt eval time =      50.09 ms /     4 tokens (   12.52 ms per token,    79.86 tokens per second)
+0.15.958.443 I slot print_timing: id  0 | task 59 |        eval time =    2228.08 ms /   128 tokens (   17.54 ms per token,    57.00 tokens per second)
+### server [conc4] -np 4 --spec-type draft-mtp --spec-draft-n-max 2
+-- concurrency timings --
+0.07.226.213 I slot print_timing: id  0 | task 0 | prompt eval time =     605.52 ms /    39 tokens (   15.53 ms per token,    64.41 tokens per second)
+0.07.226.221 I slot print_timing: id  0 | task 0 |        eval time =    4536.19 ms /   128 tokens (   35.72 ms per token,    28.00 tokens per second)
+0.07.420.194 I slot print_timing: id  3 | task 3 | prompt eval time =     623.68 ms /    39 tokens (   15.99 ms per token,    62.53 tokens per second)
+0.07.420.197 I slot print_timing: id  3 | task 3 |        eval time =    4602.78 ms /   128 tokens (   36.24 ms per token,    27.59 tokens per second)
+0.07.485.794 I slot print_timing: id  2 | task 2 | prompt eval time =     623.30 ms /    39 tokens (   15.98 ms per token,    62.57 tokens per second)
+0.07.485.796 I slot print_timing: id  2 | task 2 |        eval time =    4668.76 ms /   128 tokens (   36.76 ms per token,    27.20 tokens per second)
+0.07.553.411 I slot print_timing: id  1 | task 1 | prompt eval time =     622.94 ms /    39 tokens (   15.97 ms per token,    62.61 tokens per second)
+0.07.553.416 I slot print_timing: id  1 | task 1 |        eval time =    4736.74 ms /   128 tokens (   37.30 ms per token,    26.81 tokens per second)
+DONE2

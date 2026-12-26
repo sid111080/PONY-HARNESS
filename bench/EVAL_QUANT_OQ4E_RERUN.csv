@@ -1,0 +1,32 @@
+model,id,cat,passed,detail,sec,gen_tps
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-01,arithmetic,True,nums=[391] expect=391,11.6,14.2
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-02,arithmetic,False,nums=[21] expect=33,0.3,18.4
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-03,arithmetic,True,nums=[27] expect=27,0.2,32.5
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-04,arithmetic,True,nums=[25] expect=25,0.3,31.6
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-05,arithmetic,True,nums=[924] expect=924,0.2,49.5
+Qwen4-35B-A3B-oQ4e-mtp,arithmetic-06,arithmetic,True,nums=[80] expect=80,0.3,32.8
+Qwen4-35B-A3B-oQ4e-mtp,code-01,code,True,out='55' expect='55',0.9,123.8
+Qwen4-35B-A3B-oQ4e-mtp,code-02,code,True,"got=[2, 3, 5, 7, 11, 13, 17, 19, 23, 29] expect=[2, 3, 5, 7, 11, 13, 17, 19, 23, 29]",0.6,117.6
+Qwen4-35B-A3B-oQ4e-mtp,code-03,code,True,out='mlx from world hello' expect='mlx from world hello',0.6,112.3
+Qwen4-35B-A3B-oQ4e-mtp,code-04,code,True,out='29' expect='29',0.4,83.0
+Qwen4-35B-A3B-oQ4e-mtp,code-05,code,True,out='2' expect='2',0.6,119.3
+Qwen4-35B-A3B-oQ4e-mtp,code-06,code,True,"got=[1, 4, 9, 16, 25] expect=[1, 4, 9, 16, 25]",0.4,98.5
+Qwen4-35B-A3B-oQ4e-mtp,logic-01,logic,False,got='D' expect=B,2.3,61.5
+Qwen4-35B-A3B-oQ4e-mtp,logic-02,logic,True,got='C' expect=C,0.4,30.9
+Qwen4-35B-A3B-oQ4e-mtp,logic-03,logic,True,got='B' expect=B,0.4,33.4
+Qwen4-35B-A3B-oQ4e-mtp,logic-04,logic,False,nums=[5] expect=11,0.3,49.1
+Qwen4-35B-A3B-oQ4e-mtp,logic-05,logic,True,got='C' expect=C,0.3,35.3
+Qwen4-35B-A3B-oQ4e-mtp,logic-06,logic,True,got='C' expect=C,2.7,76.8
+Qwen4-35B-A3B-oQ4e-mtp,format-01,format,True,lines=3/3,0.4,93.0
+Qwen4-35B-A3B-oQ4e-mtp,format-02,format,True,year=1147 expect=1147,0.4,104.2
+Qwen4-35B-A3B-oQ4e-mtp,format-03,format,True,"got=[2, 4, 6, 8, 10] expect=[2, 4, 6, 8, 10]",0.4,91.7
+Qwen4-35B-A3B-oQ4e-mtp,format-04,format,False,words=6/5,0.4,51.4
+Qwen4-35B-A3B-oQ4e-mtp,format-05,format,True,Голубое.,0.3,40.2
+Qwen4-35B-A3B-oQ4e-mtp,russian-01,russian,True,"# Канберра Столица Австралии — **Канберра**. Это специально построенный город, с",1.0,70.3
+Qwen4-35B-A3B-oQ4e-mtp,russian-02,russian,True,missing=[],0.4,48.6
+Qwen4-35B-A3B-oQ4e-mtp,russian-03,russian,True,"Корова — это слово написано **правильно**, ошибки в нём нет. Возможно, вы имели ",1.7,71.9
+Qwen4-35B-A3B-oQ4e-mtp,russian-04,russian,True,**выражение**,0.4,52.9
+Qwen4-35B-A3B-oQ4e-mtp,russian-05,russian,True,Стремительный,0.3,62.3
+Qwen4-35B-A3B-oQ4e-mtp,needle-01,needle,True,Код активации системы: **ZEBRA-42-777**.,4.3,97.1
+Qwen4-35B-A3B-oQ4e-mtp,needle-02,needle,True,Номер заказа клиента: **84512X**.,4.4,98.3
+Qwen4-35B-A3B-oQ4e-mtp,needle-03,needle,True,Менеджер проекта — **Петрова** (Анна Петрова).,2.8,81.6

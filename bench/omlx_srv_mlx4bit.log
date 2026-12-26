@@ -1,0 +1,235 @@
+[33moMLX - LLM inference, optimized for your Mac[0m
+[33m├─ https://github.com/jundot/omlx[0m
+[33m└─ Version: 0.8.8[0m
+
+2026-12-21 21:58:38,557 - omlx.settings - INFO - Saved settings to /Users/alexander/my_hurness/.omlx/settings.json
+Saved CLI arguments to settings.json
+Log directory: /Users/alexander/my_hurness/.omlx/logs
+2026-12-21 21:58:38,557 - omlx.cli - INFO - CLI flag changed a saved setting, it also applies to future runs: server.port: 8000 -> 8125
+2026-12-21 21:58:38,557 - omlx.cli - INFO - CLI flag changed a saved setting, it also applies to future runs: model.model_dirs: [] -> ['/Users/alexander/omlx-models']
+2026-12-21 21:58:38,557 - omlx.cli - INFO - CLI flag changed a saved setting, it also applies to future runs: model.model_dir: None -> '/Users/alexander/omlx-models'
+Binding server at http://127.0.0.1:8125
+INFO:     Uvicorn running on http://127.0.0.1:8125 (Press CTRL+C to quit)
+2026-12-21 21:58:40,342 - omlx.scheduler - INFO - ChunkedKVCache patch: methods already present upstream, skipped: size
+Base path: /Users/alexander/my_hurness/.omlx
+Model directories: /Users/alexander/omlx-models
+Memory guard: on (tier: balanced)
+Mode: Multi-model serving (continuous batching + paged SSD cache)
+paged SSD cache: /Users/alexander/my_hurness/.omlx/cache (max: auto, current limit 247.8GB)
+2026-12-21 21:58:55,470 - omlx.settings - INFO - Saved settings to /Users/alexander/my_hurness/.omlx/settings.json
+2026-12-21 21:58:55,470 - omlx.server - INFO - Generated and saved new auth secret key
+2026-12-21 21:58:55,470 - omlx.server - INFO - CORS origins: ['*']
+2026-12-21 21:58:55,502 - omlx.model_discovery - INFO - qwen4_moe detected as mlx-vlm native text model
+2026-12-21 21:58:55,530 - omlx.model_discovery - INFO - Discovered model: Qwen4-35B-A3B-MLX-4bit (type: vlm, engine: vlm, size: 34.66GB, text-only: 33.79GB)
+2026-12-21 21:58:55,531 - omlx.engine_pool - INFO - Discovered 1 models
+2026-12-21 21:58:55,534 - omlx.engine_pool - INFO - Applied initial settings for Qwen4-35B-A3B-MLX-4bit: {'temperature': 1.0, 'top_p': 0.95, 'top_k': 20, 'mtp_enabled': True}
+2026-12-21 21:58:55,562 - omlx.server - INFO - Server initialized with 1 models
+2026-12-21 21:58:55,562 - omlx.server - INFO - Default model: Qwen4-35B-A3B-MLX-4bit
+2026-12-21 21:58:55,562 - omlx.server - INFO - Memory guard tier: balanced (guard on)
+2026-12-21 21:58:55,562 - omlx.server - INFO - Default max tokens: 32768
+2026-12-21 21:58:55,562 - omlx.server - INFO - HF Downloader initialized
+2026-12-21 21:58:55,565 - omlx.server - INFO - ModelScope SDK not installed, MS downloader disabled
+2026-12-21 21:58:55,629 - omlx.server - INFO - oQ Quantizer initialized
+2026-12-21 21:58:55,632 - omlx.server - INFO - HF Uploader initialized
+Starting server at http://127.0.0.1:8125
+INFO:     Started server process [12874]
+INFO:     Waiting for application startup.
+2026-12-21 21:58:55,973 - omlx.settings - INFO - Saved settings to /Users/alexander/my_hurness/.omlx/settings.json
+2026-12-21 21:58:55,973 - omlx.server - INFO - Auto-detected server aliases: ['localhost', '127.0.0.1', 'MacBook-Pro-Alexander.local', '192.168.1.61']
+2026-12-21 21:58:55,974 - omlx.cluster.worker_shim - INFO - Published ~/.omlx/bin/omlx-cluster-python -> /Users/alexander/.venvs-omlx/bin/python3.11
+2026-12-21 21:58:55,999 - omlx.process_memory_enforcer - WARNING - Metal cap (77.8GB, Apple max_recommended_working_set_size) is below the oMLX memory ceiling (88.3GB); leaving Apple's default Metal cap active because iogpu.wired_limit_mb is unset. Raise it with: sudo sysctl iogpu.wired_limit_mb=90439
+2026-12-21 21:58:55,999 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=balanced, ceiling=38.7GB, interval=1.0s)
+INFO:     Application startup complete.
+2026-12-21 22:00:15,870 - omlx.engine_pool - INFO - Loading model: Qwen4-35B-A3B-MLX-4bit
+2026-12-21 22:00:15,876 - omlx.utils.model_loading - INFO - M5 sorted gather_qmm reroute installed (issue #2267)
+2026-12-21 22:00:15,941 - omlx.patches.mlx_vlm_qwen4_exp_compat - INFO - Qwen4-Exp mlx-vlm compatibility patch applied
+2026-12-21 22:00:15,941 - omlx.utils.model_loading - INFO - Qwen4-Exp mlx-vlm compatibility patch applied for /Users/alexander/omlx-models/Qwen4-35B-A3B-MLX-4bit
+2026-12-21 22:00:15,957 - omlx.patches.mlx_lm_mtp.qwen35_model - INFO - Qwen3.5/3.6 MTP model patch applied (PR 990)
+2026-12-21 22:00:15,958 - omlx.patches.mlx_lm_mtp.nemotron_h_chain - INFO - nemotron_h MTP chain patch applied (depth-k drafting, sequential fused verify, replay-free rollback)
+2026-12-21 22:00:15,959 - omlx.patches.qwen35_verify_qmm - INFO - MTP verify qmm patch applied (rows 2..6 split-K, 7..8 sg8, 9..24 mma)
+2026-12-21 22:00:15,960 - omlx.patches.mlx_vlm_qwen4_exp_compat - INFO - Qwen4-Exp PLE mode for /Users/alexander/omlx-models/Qwen4-35B-A3B-MLX-4bit: resident
+2026-12-21 22:00:15,960 - omlx.patches.mlx_vlm_qwen4_exp_compat - INFO - Qwen4-Exp Lightning MTP enabled for /Users/alexander/omlx-models/Qwen4-35B-A3B-MLX-4bit (checkpoint layout: mtp.)
+2026-12-21 22:00:15,967 - omlx.engine.vlm - INFO - qwen4_moe pre-quantization sanitize active for Qwen4-35B-A3B-MLX-4bit
+2026-12-21 22:00:16,275 - mlx_vlm.models.qwen4_exp.qwen4_exp - INFO - Skipped Qwen4-Exp exact hybrid projections while Lightning MTP target verification is enabled
+2026-12-21 22:00:16,275 - mlx_vlm.models.qwen4_exp.qwen4_exp - INFO - Enabled Qwen4-Exp hyper-connection optimizations: 0 exact hybrid projection pairs, 84 compiled decode paths
+2026-12-21 22:00:16,283 - omlx.patches.trusted_remote_code - INFO - Loading sha256-pinned code from /Users/alexander/omlx-models/Qwen4-35B-A3B-MLX-4bit
+2026-12-21 22:00:29,867 - omlx.patches.qwen35_moe_gate_up - INFO - MoE gate+up fusion applied: 41 layers
+2026-12-21 22:00:29,879 - omlx.engine.vlm - INFO - Vision feature cache enabled (SSD: /Users/alexander/my_hurness/.omlx/cache/vision_features)
+2026-12-21 22:00:30,739 - omlx.scheduler - INFO - Loaded 1 additional EOS token(s) from generation_config.json: {248044}
+2026-12-21 22:00:30,739 - omlx.scheduler - INFO - Paged cache block_size=256 set to 2048 for the model's cache layers
+2026-12-21 22:00:30,743 - omlx.scheduler - INFO - Decode KV cache materialization interval set to 256 tokens
+2026-12-21 22:00:30,743 - omlx.memory_monitor - INFO - MemoryMonitor initialized (estimator-only, eviction disabled)
+2026-12-21 22:00:30,775 - omlx.memory_monitor - INFO - Model info set: 40 layers (10 KVCache), 2 KV heads, 16 Q heads, 256 head_dim. Estimated memory per 64-token block: 1.42 MB, KV override 22.73 KB/tok
+2026-12-21 22:00:30,775 - omlx.scheduler - INFO - paged SSD-only mode: max_blocks=100000, block_size=2048 tokens
+2026-12-21 22:00:30,775 - omlx.cache.paged_cache - INFO - PagedCacheManager initialized: block_size=2048, initial_blocks=256, max_blocks=100000, max_tokens=204800000
+2026-12-21 22:00:30,776 - omlx.cache.paged_ssd_cache - INFO - Scanning SSD cache directory: /Users/alexander/my_hurness/.omlx/cache
+2026-12-21 22:00:30,777 - omlx.cache.paged_ssd_cache - INFO - SSD cache scan complete: scanned=0, indexed=0, errors=0, total_size=0 B, gdn_sidecars=0
+2026-12-21 22:00:30,777 - omlx.cache.paged_ssd_cache - INFO - PagedSSDCacheManager initialized: dir=/Users/alexander/my_hurness/.omlx/cache, max_size=244.79 GB, auto_size=True, existing_files=0, disk_free=489.58 GB, cache_used=0 B, incompatible_files=0
+2026-12-21 22:00:30,777 - omlx.cache.paged_cache - INFO - paged SSD cache manager connected to PagedCacheManager
+2026-12-21 22:00:30,777 - omlx.scheduler - INFO - paged SSD cache enabled: cache_dir=/Users/alexander/my_hurness/.omlx/cache, max_size=244.79 GB, block_size=2048 tokens
+2026-12-21 22:00:30,777 - omlx.scheduler - INFO - paged SSD cache enabled: /Users/alexander/my_hurness/.omlx/cache, block_size=2048, max_blocks=100000
+2026-12-21 22:00:30,777 - omlx.engine_core - INFO - Engine started
+2026-12-21 22:00:30,779 - omlx.patches.sdpa256_attention - INFO - sdpa256 attention patch applied (head_dim=256 prefill, kv_len>=8192, always force bounded for qualifying calls (#2025))
+2026-12-21 22:00:30,779 - omlx.patches.qwen35_gdn_prework - INFO - mlx-vlm Qwen3.5 GDN q/k normalization follows mlx-lm normalize_qk
+2026-12-21 22:00:30,779 - omlx.patches.qwen35_gdn_verify_fused - INFO - GDN verify replay commit patch applied
+2026-12-21 22:00:30,779 - omlx.patches.qwen35_gdn_prework - INFO - Qwen fused GDN prework patch applied
+2026-12-21 22:00:30,781 - omlx.patches.qwen35_verify_sdpa_split - INFO - Qwen3.5/3.6 verify-width causal vector attention patch applied
+2026-12-21 22:00:30,783 - omlx.patches.qwen35_gdn_chunked - INFO - Qwen3.5/3.6 GDN prefill kernel patch applied (Metal, impl=pipelined, min_t=64)
+2026-12-21 22:00:30,783 - omlx.patches.qwen35_moe_router - INFO - Qwen MoE fused router top-k patch applied
+2026-12-21 22:00:30,786 - omlx.patches.qwen35_moe_routed_decode - INFO - Qwen MoE fused routed-expert decode patch applied
+2026-12-21 22:00:30,788 - omlx.patches.qwen35_ragged_decode - INFO - qwen3_5 ragged decode threadgroup fallback patch applied
+2026-12-21 22:00:30,790 - omlx.patches.qwen35_padded_row_attention - INFO - qwen3_5 padded-row attention patch applied
+2026-12-21 22:00:30,790 - omlx.patches.qwen35_deferred_realign - INFO - qwen3_5 deferred ragged-rollback realignment patch applied
+2026-12-21 22:00:30,805 - omlx.cache.paged_ssd_cache - INFO - PagedSSDCacheManager updated layer cache signature (40 layers, 2 unique types, turboquant_kv_bits=None, cachelist_subtypes=no, numerics=gdn-qk-norm-2)
+2026-12-21 22:00:30,864 - omlx.engine.vlm - INFO - VLM tool calling enabled: parser=qwen3_coder
+2026-12-21 22:00:30,868 - omlx.engine.vlm - INFO - VLMBatchedEngine loaded: /Users/alexander/omlx-models/Qwen4-35B-A3B-MLX-4bit
+2026-12-21 22:00:30,869 - omlx.engine_pool - INFO - Loaded model: Qwen4-35B-A3B-MLX-4bit (actual: 33.52GB, local estimate: 34.66GB, full model: 34.66GB, total: 34.66GB)
+2026-12-21 22:00:30,872 - omlx.scheduler - INFO - Enabled boundary cache snapshots for stateful non-sliceable cache layers
+2026-12-21 22:00:34,299 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 43 tokens across 10 caches
+2026-12-21 22:00:34,300 - omlx.scheduler - INFO - Prefill lm_head skip enabled: chunk logits are discarded, vocabulary projection deferred to first decode step.
+2026-12-21 22:00:38,065 - omlx.patches.qwen35_gdn_prework - INFO - Qwen4 fused B1/T1 GDN decode prework and norm-gate engaged
+2026-12-21 22:00:38,514 - omlx.patches.qwen35_moe_routed_decode - INFO - Qwen MoE fused routed-expert decode engaged
+2026-12-21 22:00:39,356 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=0 (model has mtp_forward, batch=1, primed=43)
+2026-12-21 22:00:39,543 - omlx.patches.qwen35_gdn_prework - INFO - [gdn-prework] Qwen4 fused verify engaged (S=4)
+2026-12-21 22:00:39,944 - omlx.patches.qwen35_moe_routed_decode - INFO - Qwen MoE fused verify-window experts engaged
+2026-12-21 22:00:40,039 - omlx.patches.qwen35_verify_sdpa_split - INFO - [verify-split] hd-256 causal vector attention engaged (q_len=4)
+2026-12-21 22:00:40,707 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[0] finish=length tokens=8 cycles=3 tok/cycle=2.67 accept=3/5 (60.0%) depth[d1=1/3,d2=1/1,d3=1/1] emits[init=2,draft=3,bonus=1,verify=2] timing[backbone=1207.2ms mtp=140.7ms sample=0.1ms cache=1.7ms]
+2026-12-21 22:00:40,810 - omlx.scheduler - INFO - Using boundary cache snapshot for 0429c076-bf78-4605-9b45-6af605c9291a: storing 39/51 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-21 22:00:40,816 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.0ms/1, prefix_cache_lookup=0.0ms/1, store_cache_main_boundary=4.4ms/1, store_cache_main_collect=0.0ms/1, store_cache_main_dispatch=5.3ms/1
+2026-12-21 22:00:40,817 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 8 tokens in 9.95s (3.9 tok/s), prompt: 43, finish_reason=length, max_tokens=8, request_max_tokens=8
+2026-12-21 22:00:40,880 - omlx.scheduler - INFO - Prefix cache restore for ef5d9022-4fa2-4228-817a-e9053198cb70: source=paged cached=39 suffix=4 blocks=1 lookup=0.020ms reconstruct=4.155ms promote=True
+2026-12-21 22:00:40,884 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 43 tokens across 10 caches
+2026-12-21 22:00:40,902 - omlx.scheduler - INFO - Reserved prefill capacity for 43 tokens across 10 caches (+0.18GB)
+2026-12-21 22:00:40,960 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=1 (model has mtp_forward, batch=1, primed=43)
+2026-12-21 22:00:41,478 - omlx.patches.qwen35_verify_sdpa_split - INFO - [verify-split] hd-256 causal vector attention engaged (q_len=3)
+2026-12-21 22:00:41,970 - omlx.patches.qwen35_verify_sdpa_split - INFO - [verify-split] hd-256 causal vector attention engaged (q_len=2)
+2026-12-21 22:00:43,821 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[1] finish=length tokens=192 cycles=69 tok/cycle=2.78 accept=121/158 (76.6%) depth[d1=55/66,d2=39/54,d3=27/38] d0=3 emits[init=2,draft=121,bonus=32,verify=37] timing[backbone=2551.0ms mtp=237.9ms sample=1.3ms cache=32.9ms]
+2026-12-21 22:00:43,866 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.1ms/2, prefix_cache_lookup=0.1ms/2, prefix_cache_reconstruct=4.2ms/1, store_cache_main_boundary=4.4ms/2, store_cache_main_collect=0.0ms/1, store_cache_main_dispatch=5.3ms/1, store_cache_worker_sync=0.2ms/1
+2026-12-21 22:00:43,867 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 192 tokens in 3.04s (65.6 tok/s), prompt: 43, finish_reason=length, max_tokens=192, request_max_tokens=192
+2026-12-21 22:00:43,876 - omlx.scheduler - INFO - Prefix cache restore for 33617341-32db-48eb-aabe-7871a44d20b9: source=paged cached=39 suffix=4 blocks=1 lookup=0.018ms reconstruct=4.254ms promote=True
+2026-12-21 22:00:43,879 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 43 tokens across 10 caches
+2026-12-21 22:00:43,895 - omlx.scheduler - INFO - Reserved prefill capacity for 43 tokens across 10 caches (+0.18GB)
+2026-12-21 22:00:43,951 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=2 (model has mtp_forward, batch=1, primed=43)
+2026-12-21 22:00:45,778 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[2] finish=length tokens=192 cycles=80 tok/cycle=2.40 accept=110/146 (75.3%) depth[d1=62/77,d2=42/61,d3=6/8] d0=3 emits[init=2,draft=110,bonus=44,verify=36] timing[backbone=1656.3ms mtp=93.2ms sample=1.4ms cache=34.6ms]
+2026-12-21 22:00:45,797 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.1ms/3, prefix_cache_lookup=0.1ms/3, prefix_cache_reconstruct=8.4ms/2, store_cache_main_boundary=4.4ms/3, store_cache_main_collect=0.0ms/1, store_cache_main_dispatch=5.3ms/1, store_cache_worker_sync=0.2ms/1
+2026-12-21 22:00:45,797 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 192 tokens in 1.93s (103.0 tok/s), prompt: 43, finish_reason=length, max_tokens=192, request_max_tokens=192
+2026-12-21 22:01:18,002 - omlx.scheduler - INFO - Prefix cache restore for e952d560-549b-4f1b-94d0-ea7eaf2c450d: source=paged cached=39 suffix=4 blocks=1 lookup=0.042ms reconstruct=5.040ms promote=True
+2026-12-21 22:01:18,007 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 43 tokens across 10 caches
+2026-12-21 22:01:18,021 - omlx.scheduler - INFO - Reserved prefill capacity for 43 tokens across 10 caches (+0.18GB)
+2026-12-21 22:01:18,104 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=3 (model has mtp_forward, batch=1, primed=43)
+2026-12-21 22:01:20,611 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[3] finish=length tokens=192 cycles=89 tok/cycle=2.16 accept=101/130 (77.7%) depth[d1=70/86,d2=25/37,d3=6/7] d0=3 emits[init=2,draft=101,bonus=60,verify=29] timing[backbone=2321.2ms mtp=93.1ms sample=1.7ms cache=40.2ms]
+2026-12-21 22:01:20,633 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.2ms/4, prefix_cache_lookup=0.1ms/4, prefix_cache_reconstruct=13.4ms/3, store_cache_main_boundary=4.4ms/4, store_cache_main_collect=0.0ms/1, store_cache_main_dispatch=5.3ms/1, store_cache_worker_sync=0.2ms/1
+2026-12-21 22:01:20,634 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 192 tokens in 2.64s (75.4 tok/s), prompt: 43, finish_reason=length, max_tokens=192, request_max_tokens=192
+2026-12-21 22:01:20,644 - omlx.scheduler - INFO - Prefix cache restore for 70be2483-f217-495f-be6d-909aa783ba69: source=paged cached=39 suffix=4 blocks=1 lookup=0.026ms reconstruct=4.734ms promote=True
+2026-12-21 22:01:20,651 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 43 tokens across 10 caches
+2026-12-21 22:01:20,671 - omlx.scheduler - INFO - Reserved prefill capacity for 43 tokens across 10 caches (+0.18GB)
+2026-12-21 22:01:20,732 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=4 (model has mtp_forward, batch=1, primed=43)
+2026-12-21 22:01:23,336 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[4] finish=length tokens=192 cycles=84 tok/cycle=2.29 accept=106/133 (79.7%) depth[d1=66/81,d2=30/38,d3=10/14] d0=3 emits[init=2,draft=106,bonus=57,verify=27] timing[backbone=2409.3ms mtp=96.6ms sample=1.8ms cache=38.8ms]
+2026-12-21 22:01:23,434 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.2ms/5, prefix_cache_lookup=0.1ms/5, prefix_cache_reconstruct=18.2ms/4, store_cache_main_boundary=4.4ms/5, store_cache_main_collect=0.0ms/1, store_cache_main_dispatch=5.3ms/1, store_cache_worker_sync=0.2ms/1
+2026-12-21 22:01:23,434 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 192 tokens in 2.80s (70.6 tok/s), prompt: 43, finish_reason=length, max_tokens=192, request_max_tokens=192
+2026-12-21 22:01:23,447 - omlx.scheduler - INFO - Prefix cache restore for e05a57be-5805-46b5-abcf-d5f9964d7a23: source=paged cached=39 suffix=4 blocks=1 lookup=0.029ms reconstruct=5.855ms promote=True
+2026-12-21 22:01:23,452 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 43 tokens across 10 caches
+2026-12-21 22:01:23,483 - omlx.scheduler - INFO - Reserved prefill capacity for 43 tokens across 10 caches (+0.18GB)
+2026-12-21 22:01:23,766 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=5 (model has mtp_forward, batch=1, primed=43)
+2026-12-21 22:01:26,580 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[5] parked for 128 standard tokens before re-entry probe
+2026-12-21 22:01:26,580 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[5] finish=parked tokens=119 cycles=54 tok/cycle=2.20 accept=63/76 (82.9%) depth[d1=41/51,d2=20/23,d3=2/2] d0=3 emits[init=2,draft=63,bonus=41,verify=13] timing[backbone=2625.3ms mtp=69.5ms sample=1.9ms cache=27.5ms]
+2026-12-21 22:01:28,800 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.2ms/6, prefix_cache_lookup=0.1ms/6, prefix_cache_reconstruct=24.0ms/5, store_cache_main_boundary=4.5ms/6, store_cache_main_collect=0.0ms/1, store_cache_main_dispatch=5.3ms/1, store_cache_worker_sync=0.2ms/1
+2026-12-21 22:01:28,800 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 192 tokens in 5.36s (37.6 tok/s), prompt: 43, finish_reason=length, max_tokens=192, request_max_tokens=192
+2026-12-21 22:03:17,272 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 17912 tokens across 10 caches
+2026-12-21 22:03:17,273 - omlx.patches.qwen35_gdn_prework - INFO - Qwen4 fused GDN prefill prework and norm-gate engaged
+2026-12-21 22:03:21,128 - omlx.scheduler - INFO - Reserved prefill capacity for 17912 tokens across 10 caches (+0.31GB)
+2026-12-21 22:03:31,278 - omlx.process_memory_enforcer - INFO - Memory pressure level: ok -> soft (current=39.3GB, soft=38.6GB, hard=40.8GB, ceiling=42.9GB)
+2026-12-21 22:03:31,278 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.9GB)
+2026-12-21 22:03:31,278 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 1/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:32,281 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.2GB)
+2026-12-21 22:03:32,281 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 2/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:34,283 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.9GB)
+2026-12-21 22:03:34,283 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 3/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:35,284 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=2.5GB)
+2026-12-21 22:03:35,284 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 4/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:37,288 - omlx.process_memory_enforcer - INFO - Memory pressure level: soft -> ok (current=35.3GB, soft=38.6GB, hard=40.8GB, ceiling=42.9GB)
+2026-12-21 22:03:39,292 - omlx.process_memory_enforcer - INFO - Memory pressure level: ok -> soft (current=39.4GB, soft=38.6GB, hard=40.7GB, ceiling=42.9GB)
+2026-12-21 22:03:39,292 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=2.7GB)
+2026-12-21 22:03:39,292 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 1/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:40,294 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.8GB)
+2026-12-21 22:03:40,294 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 2/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:41,296 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.5GB)
+2026-12-21 22:03:41,296 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 3/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:43,305 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.9GB)
+2026-12-21 22:03:43,305 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 4/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:44,031 - omlx.scheduler - INFO - Request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5 needs prefill headroom before throttling (reason=adaptive_prefill_throttle, current=38.40GB, predicted=4.25GB, target=39.43GB)
+2026-12-21 22:03:44,032 - omlx.scheduler - INFO - Paused request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5 for prefill LRU eviction (reason=adaptive_prefill_throttle)
+2026-12-21 22:03:44,032 - omlx.engine_core - INFO - Running prefill LRU eviction for request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5
+2026-12-21 22:03:44,112 - omlx.engine_pool - INFO - Reclaimed 80.00KB of pooled Metal buffers for prefill request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5 (no idle model to evict)
+2026-12-21 22:03:44,128 - omlx.engine_pool - INFO - No ANE prefill slices to release on 'Qwen4-35B-A3B-MLX-4bit' for request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5
+2026-12-21 22:03:44,128 - omlx.engine_pool - INFO - [prefill-eviction] request=2ad642d6-4389-4b49-ba0e-32a4cd528ed5 retry=1 reason=adaptive_prefill_throttle action=release_ane outcome=headroom_available recurring=False mx_active=33.86GB phys_footprint=34.46GB hot_cache=0.00GB model_memory=34.66GB predicted=4.25GB target=39.43GB evicted=0
+2026-12-21 22:03:44,128 - omlx.engine_core - INFO - Prefill LRU eviction completed for request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5
+2026-12-21 22:03:44,130 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 17912 tokens across 10 caches
+2026-12-21 22:03:44,308 - omlx.process_memory_enforcer - INFO - Memory pressure level: soft -> ok (current=35.6GB, soft=38.6GB, hard=40.7GB, ceiling=42.9GB)
+2026-12-21 22:03:45,311 - omlx.process_memory_enforcer - INFO - Memory pressure level: ok -> soft (current=39.4GB, soft=38.5GB, hard=40.7GB, ceiling=42.8GB)
+2026-12-21 22:03:45,311 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=2.5GB)
+2026-12-21 22:03:45,311 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 1/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:47,317 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.9GB)
+2026-12-21 22:03:47,317 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 2/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:48,319 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=2.7GB)
+2026-12-21 22:03:48,320 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 3/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:50,323 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.9GB)
+2026-12-21 22:03:50,323 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 4/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:51,325 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.7GB)
+2026-12-21 22:03:51,325 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 5/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:52,328 - omlx.process_memory_enforcer - INFO - Memory pressure level: soft -> ok (current=33.9GB, soft=38.6GB, hard=40.7GB, ceiling=42.9GB)
+2026-12-21 22:03:54,331 - omlx.process_memory_enforcer - INFO - Memory pressure level: ok -> soft (current=39.3GB, soft=38.2GB, hard=40.3GB, ceiling=42.4GB)
+2026-12-21 22:03:54,333 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.9GB)
+2026-12-21 22:03:54,333 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 1/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:55,334 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.9GB)
+2026-12-21 22:03:55,334 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 2/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:56,336 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.8GB)
+2026-12-21 22:03:56,336 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 3/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:57,338 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=2.8GB)
+2026-12-21 22:03:57,338 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 4/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:03:58,340 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=2.4GB)
+2026-12-21 22:03:58,340 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 5/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:04:00,538 - omlx.scheduler - WARNING - Prefill above max_bytes at 4096 tokens: 38.5GB > 38.4GB (ceiling: 42.6GB)
+2026-12-21 22:04:00,539 - omlx.scheduler - INFO - Request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5 needs prefill headroom before throttling (reason=adaptive_prefill_throttle, current=38.44GB, predicted=4.29GB, target=39.24GB)
+2026-12-21 22:04:00,539 - omlx.scheduler - INFO - Paused request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5 for prefill LRU eviction (reason=adaptive_prefill_throttle)
+2026-12-21 22:04:00,539 - omlx.engine_core - INFO - Running prefill LRU eviction for request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5
+2026-12-21 22:04:00,563 - omlx.engine_pool - INFO - No ANE prefill slices to release on 'Qwen4-35B-A3B-MLX-4bit' for request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5
+2026-12-21 22:04:00,639 - omlx.engine_pool - INFO - Reclaimed 48.00KB of pooled Metal buffers for prefill request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5 (no idle model to evict)
+2026-12-21 22:04:00,639 - omlx.engine_pool - INFO - [prefill-eviction] request=2ad642d6-4389-4b49-ba0e-32a4cd528ed5 retry=2 reason=adaptive_prefill_throttle action=release_ane outcome=insufficient_headroom recurring=True mx_active=33.88GB phys_footprint=37.87GB hot_cache=0.00GB model_memory=34.66GB predicted=4.29GB target=39.24GB evicted=0
+2026-12-21 22:04:00,639 - omlx.engine_core - INFO - No idle model evicted for request 2ad642d6-4389-4b49-ba0e-32a4cd528ed5; scheduler will fall back to throttling
+2026-12-21 22:04:00,656 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 17912 tokens across 10 caches
+2026-12-21 22:04:00,656 - omlx.scheduler - INFO - Prefill throttled for 2ad642d6-4389-4b49-ba0e-32a4cd528ed5: chunk 2048 -> 32 (usage 37.75GB vs sizing target 39.24GB, dynamic ceiling 42.65GB, per_token=2196.1KB, floor=32). Prefill runs slower until usage drops. Close other apps to free RAM (macOS and other apps leave oMLX 42.65 GB of the 88.32 GB static cap, and oMLX itself uses 37.75 GB of that), raise memory_guard_tier (safe → balanced → aggressive), or reduce context length.
+2026-12-21 22:04:01,345 - omlx.process_memory_enforcer - INFO - Memory pressure level: soft -> ok (current=36.1GB, soft=38.4GB, hard=40.6GB, ceiling=42.7GB)
+2026-12-21 22:04:02,347 - omlx.process_memory_enforcer - INFO - Memory pressure level: ok -> soft (current=38.8GB, soft=38.4GB, hard=40.6GB, ceiling=42.7GB)
+2026-12-21 22:04:02,347 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=2.3GB)
+2026-12-21 22:04:02,347 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 1/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:04:03,349 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.8GB)
+2026-12-21 22:04:03,350 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 2/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:04:04,350 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.5GB)
+2026-12-21 22:04:04,351 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 3/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:04:05,352 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.1GB)
+2026-12-21 22:04:05,352 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 4/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:04:06,354 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.8GB)
+2026-12-21 22:04:06,354 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 5/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:04:09,359 - omlx.process_memory_enforcer - INFO - Memory pressure level: soft -> ok (current=35.7GB, soft=38.6GB, hard=40.8GB, ceiling=42.9GB)
+2026-12-21 22:04:11,376 - omlx.process_memory_enforcer - INFO - Memory pressure level: ok -> soft (current=39.4GB, soft=38.6GB, hard=40.7GB, ceiling=42.9GB)
+2026-12-21 22:04:11,376 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=2.6GB)
+2026-12-21 22:04:11,376 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 1/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:04:13,379 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=3.8GB)
+2026-12-21 22:04:13,379 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 2/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:04:14,381 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=2.6GB)
+2026-12-21 22:04:14,381 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 3/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:04:16,384 - omlx.process_memory_enforcer - INFO - Memory pressure level: soft -> ok (current=36.6GB, soft=38.7GB, hard=40.8GB, ceiling=42.9GB)
+2026-12-21 22:04:17,386 - omlx.process_memory_enforcer - INFO - Memory pressure level: ok -> soft (current=39.0GB, soft=38.6GB, hard=40.8GB, ceiling=42.9GB)
+2026-12-21 22:04:17,386 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=4.1GB)
+2026-12-21 22:04:17,386 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 1/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:04:18,388 - omlx.process_memory_enforcer - INFO - Memory pressure level: soft -> ok (current=38.6GB, soft=38.6GB, hard=40.8GB, ceiling=42.9GB)
+2026-12-21 22:04:19,390 - omlx.process_memory_enforcer - INFO - Memory pressure level: ok -> soft (current=39.5GB, soft=38.6GB, hard=40.8GB, ceiling=42.9GB)
+2026-12-21 22:04:20,392 - omlx.process_memory_enforcer - INFO - Requested pressure cache reclaim on 1 scheduler(s) (freed_hot=0.0GB, pool=4.2GB)
+2026-12-21 22:04:20,392 - omlx.process_memory_enforcer - INFO - Soft memory pressure: deferring enforcement (poll 1/5) while pooled Metal buffers drain on 1 scheduler(s)
+2026-12-21 22:04:23,396 - omlx.process_memory_enforcer - INFO - Memory pressure level: soft -> ok (current=34.6GB, soft=38.6GB, hard=40.8GB, ceiling=42.9GB)
+2026-12-21 22:04:23,535 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=6 (model has mtp_forward, batch=1, primed=17912)
+2026-12-21 22:04:24,722 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[6] finish=length tokens=32 cycles=13 tok/cycle=2.46 accept=17/22 (77.3%) depth[d1=8/10,d2=6/7,d3=3/5] d0=3 emits[init=2,draft=17,bonus=8,verify=5] timing[backbone=1103.1ms mtp=70.3ms sample=0.7ms cache=5.8ms]
+2026-12-21 22:04:24,742 - omlx.scheduler - INFO - Using boundary cache snapshot for 2ad642d6-4389-4b49-ba0e-32a4cd528ed5: storing 17908/17944 tokens (tail terminal, 8 intermediate snapshots)
+2026-12-21 22:04:24,758 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.3ms/7, prefix_cache_lookup=1.0ms/7, prefix_cache_reconstruct=24.0ms/5, store_cache_main_boundary=9.5ms/7, store_cache_main_collect=0.1ms/2, store_cache_main_dispatch=20.7ms/2, store_cache_worker_sync=0.2ms/1
+2026-12-21 22:04:24,759 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 32 tokens in 67.49s (23.2 tok/s), prompt: 17912, finish_reason=length, max_tokens=32, request_max_tokens=32

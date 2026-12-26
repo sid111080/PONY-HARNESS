@@ -1,0 +1,56 @@
+    Checking the engine for Qwen Qwen4-35B-A3B…
+    Qwen Qwen4-35B-A3B needs its own engine. It downloads separately, and the Strata engine stays as it is.
+    Downloading the engine for Qwen Qwen4-35B-A3B 0.1.93 (4 MB)
+    Downloading the engine for Qwen Qwen4-35B-A3B… 0%
+    Downloading the engine for Qwen Qwen4-35B-A3B… 41%
+    Downloading the engine for Qwen Qwen4-35B-A3B… 100%
+    Unpacking 0.1.93 macos-arm64-metal
+    Checking the package signature and every file
+    Test-starting the engine for Qwen Qwen4-35B-A3B 0.1.93
+    Engine for Qwen Qwen4-35B-A3B 0.1.93 (metal) is installed.
+    Getting Qwen Qwen4-35B-A3B Balanced ready (a download may be large; it continues where it stopped if interrupted)…
+    Getting your model ready
+    Checking your computer
+    Getting the helper packages ready
+    Checking the engine for this PC
+    Getting the model files: 0.0 of 25.8 GB
+    Downloading the model files: 0.0 of 25.8 GB
+    Downloading the model files: 2.6 of 25.8 GB
+    Downloading the model files: 5.2 of 25.8 GB
+    Downloading the model files: 7.8 of 25.8 GB
+    Downloading the model files: 10.3 of 25.8 GB
+    Downloading the model files: 12.9 of 25.8 GB
+    Downloading the model files: 15.5 of 25.8 GB
+    Downloading the model files: 18.1 of 25.8 GB
+    Downloading the model files: 20.6 of 25.8 GB
+    Downloading the model files: 23.2 of 25.8 GB
+    Checking the files downloaded so far (24.9 of 25.8 GB); the download goes on after it
+    Downloading the model files: 24.9 of 25.8 GB Finishing the last pieces (893 MB left, 9.2 MB/s).
+    Checking the files downloaded so far (24.9 of 25.8 GB); the download goes on after it
+    Downloading the model files: 24.9 of 25.8 GB Finishing the last pieces (893 MB left, waiting for data).
+    Checking the files downloaded so far (24.9 of 25.8 GB); the download goes on after it
+    Downloading the model files: 24.9 of 25.8 GB Finishing the last pieces (893 MB left, waiting for data).
+    Downloading the picture reader: 24.9 of 25.8 GB
+    Downloading the picture reader: 25.8 of 25.8 GB
+    Checking that the model files are complete (a few minutes for a big model; nothing is downloaded): 25.8 of 25.8 GB
+    The model files are on this computer; checking them
+    Preparing the model data for the engine (one time)
+    The model files are on this computer; checking them
+    Saving the model's settings
+    Qwen Qwen4-35B-A3B Balanced is ready.
+    Writing this launch's settings…
+    Settings are saved.
+    Starting the engine and loading the model. The first start can take a few minutes.
+    Loading the model… 15 s
+    Loading the model… 30 s
+    The model is loaded and answering.
+    Ready: http://127.0.0.1:8126
+    Strata is serving.
+
+Strata is serving.
+  This computer  http://127.0.0.1:8126/v1
+  Anthropic apps http://127.0.0.1:8126   (Claude Code: ANTHROPIC_BASE_URL, no /v1 at the end)
+  Engine log     /Users/alexander/.local/state/strata/launch/balanced-128k.engine.log   (follow it: strata logs --follow)
+  Watch it:    strata monitor --url http://127.0.0.1:8126
+  Connect an app:  strata connect opencode      Stop:  strata launch --stop
+  To keep these settings for next time, add --save-preset NAME.

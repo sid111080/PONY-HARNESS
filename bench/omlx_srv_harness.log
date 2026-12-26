@@ -1,0 +1,462 @@
+[33moMLX - LLM inference, optimized for your Mac[0m
+[33m├─ https://github.com/jundot/omlx[0m
+[33m└─ Version: 0.8.8[0m
+
+2026-12-22 08:02:05,483 - omlx.settings - INFO - Saved settings to /Users/alexander/my_hurness/.omlx/settings.json
+Saved CLI arguments to settings.json
+Log directory: /Users/alexander/my_hurness/.omlx/logs
+2026-12-22 08:02:05,484 - omlx.cli - INFO - CLI flag changed a saved setting, it also applies to future runs: model.model_dirs: ['/Users/alexander/omlx-models-oq4e'] -> ['/Users/alexander/omlx-models']
+2026-12-22 08:02:05,484 - omlx.cli - INFO - CLI flag changed a saved setting, it also applies to future runs: model.model_dir: '/Users/alexander/omlx-models-oq4e' -> '/Users/alexander/omlx-models'
+Binding server at http://127.0.0.1:8125
+INFO:     Uvicorn running on http://127.0.0.1:8125 (Press CTRL+C to quit)
+2026-12-22 08:02:06,199 - omlx.scheduler - INFO - ChunkedKVCache patch: methods already present upstream, skipped: size
+Base path: /Users/alexander/my_hurness/.omlx
+Model directories: /Users/alexander/omlx-models, /Users/alexander/my_hurness/.cache/huggingface/hub
+Memory guard: off
+Mode: Multi-model serving (continuous batching + paged SSD cache)
+paged SSD cache: /Users/alexander/my_hurness/.omlx/cache (max: auto, current limit 228.9GB)
+2026-12-22 08:02:07,181 - omlx.server - INFO - CORS origins: ['*']
+2026-12-22 08:02:07,182 - omlx.model_settings - INFO - Loaded settings for 2 models
+2026-12-22 08:02:07,190 - omlx.model_discovery - INFO - qwen4_moe detected as mlx-vlm native text model
+2026-12-22 08:02:07,218 - omlx.model_discovery - INFO - Discovered model: Qwen4-35B-A3B-MLX-4bit (type: vlm, engine: vlm, size: 34.66GB, text-only: 33.79GB)
+2026-12-22 08:02:07,219 - omlx.engine_pool - INFO - Discovered 1 models
+2026-12-22 08:02:07,219 - omlx.server_metrics - INFO - Loaded all-time stats from /Users/alexander/my_hurness/.omlx/stats.json
+2026-12-22 08:02:07,233 - omlx.server - INFO - Server initialized with 1 models
+2026-12-22 08:02:07,233 - omlx.server - INFO - Default model: Qwen4-35B-A3B-MLX-4bit
+2026-12-22 08:02:07,233 - omlx.server - INFO - Memory guard tier: balanced (guard off)
+2026-12-22 08:02:07,233 - omlx.server - INFO - Default max tokens: 32768
+2026-12-22 08:02:07,233 - omlx.server - INFO - HF Downloader initialized
+2026-12-22 08:02:07,233 - omlx.server - INFO - ModelScope SDK not installed, MS downloader disabled
+2026-12-22 08:02:07,241 - omlx.server - INFO - oQ Quantizer initialized
+2026-12-22 08:02:07,242 - omlx.server - INFO - HF Uploader initialized
+Starting server at http://127.0.0.1:8125
+INFO:     Started server process [16917]
+INFO:     Waiting for application startup.
+2026-12-22 08:02:07,256 - omlx.process_memory_enforcer - INFO - Process memory enforcer started (tier=balanced, ceiling=0.0GB, interval=1.0s)
+INFO:     Application startup complete.
+2026-12-22 08:02:15,001 - omlx.engine_pool - INFO - Loading model: Qwen4-35B-A3B-MLX-4bit
+2026-12-22 08:02:15,006 - omlx.utils.model_loading - INFO - M5 sorted gather_qmm reroute installed (issue #2267)
+2026-12-22 08:02:15,021 - omlx.patches.mlx_vlm_qwen4_exp_compat - INFO - Qwen4-Exp mlx-vlm compatibility patch applied
+2026-12-22 08:02:15,021 - omlx.utils.model_loading - INFO - Qwen4-Exp mlx-vlm compatibility patch applied for /Users/alexander/omlx-models/Qwen4-35B-A3B-MLX-4bit
+2026-12-22 08:02:15,029 - omlx.patches.mlx_lm_mtp.qwen35_model - INFO - Qwen3.5/3.6 MTP model patch applied (PR 990)
+2026-12-22 08:02:15,030 - omlx.patches.mlx_lm_mtp.nemotron_h_chain - INFO - nemotron_h MTP chain patch applied (depth-k drafting, sequential fused verify, replay-free rollback)
+2026-12-22 08:02:15,030 - omlx.patches.qwen35_verify_qmm - INFO - MTP verify qmm patch applied (rows 2..6 split-K, 7..8 sg8, 9..24 mma)
+2026-12-22 08:02:15,032 - omlx.patches.mlx_vlm_qwen4_exp_compat - INFO - Qwen4-Exp PLE mode for /Users/alexander/omlx-models/Qwen4-35B-A3B-MLX-4bit: resident
+2026-12-22 08:02:15,032 - omlx.patches.mlx_vlm_qwen4_exp_compat - INFO - Qwen4-Exp Lightning MTP enabled for /Users/alexander/omlx-models/Qwen4-35B-A3B-MLX-4bit (checkpoint layout: mtp.)
+2026-12-22 08:02:15,040 - omlx.engine.vlm - INFO - qwen4_moe pre-quantization sanitize active for Qwen4-35B-A3B-MLX-4bit
+2026-12-22 08:02:15,248 - mlx_vlm.models.qwen4_exp.qwen4_exp - INFO - Skipped Qwen4-Exp exact hybrid projections while Lightning MTP target verification is enabled
+2026-12-22 08:02:15,248 - mlx_vlm.models.qwen4_exp.qwen4_exp - INFO - Enabled Qwen4-Exp hyper-connection optimizations: 0 exact hybrid projection pairs, 84 compiled decode paths
+2026-12-22 08:02:15,258 - omlx.patches.trusted_remote_code - INFO - Loading sha256-pinned code from /Users/alexander/omlx-models/Qwen4-35B-A3B-MLX-4bit
+2026-12-22 08:02:28,716 - omlx.patches.qwen35_moe_gate_up - INFO - MoE gate+up fusion applied: 41 layers
+2026-12-22 08:02:28,728 - omlx.engine.vlm - INFO - Vision feature cache enabled (SSD: /Users/alexander/my_hurness/.omlx/cache/vision_features)
+2026-12-22 08:02:29,683 - omlx.scheduler - INFO - Loaded 1 additional EOS token(s) from generation_config.json: {248044}
+2026-12-22 08:02:29,683 - omlx.scheduler - INFO - Paged cache block_size=256 set to 2048 for the model's cache layers
+2026-12-22 08:02:29,686 - omlx.scheduler - INFO - Decode KV cache materialization interval set to 256 tokens
+2026-12-22 08:02:29,686 - omlx.memory_monitor - INFO - MemoryMonitor initialized (estimator-only, eviction disabled)
+2026-12-22 08:02:29,708 - omlx.memory_monitor - INFO - Model info set: 40 layers (10 KVCache), 2 KV heads, 16 Q heads, 256 head_dim. Estimated memory per 64-token block: 1.42 MB, KV override 22.73 KB/tok
+2026-12-22 08:02:29,708 - omlx.scheduler - INFO - paged SSD-only mode: max_blocks=100000, block_size=2048 tokens
+2026-12-22 08:02:29,708 - omlx.cache.paged_cache - INFO - PagedCacheManager initialized: block_size=2048, initial_blocks=256, max_blocks=100000, max_tokens=204800000
+2026-12-22 08:02:29,709 - omlx.cache.paged_ssd_cache - INFO - Scanning SSD cache directory: /Users/alexander/my_hurness/.omlx/cache
+2026-12-22 08:02:29,776 - omlx.cache.paged_ssd_cache - INFO - SSD cache scan complete: scanned=164, indexed=127, errors=0, total_size=16.82 GB, gdn_sidecars=164, skipped_incompatible=37 blocks (1.55 GB), gdn_size=9.86 GB
+2026-12-22 08:02:29,776 - omlx.cache.paged_ssd_cache - INFO - PagedSSDCacheManager initialized: dir=/Users/alexander/my_hurness/.omlx/cache, max_size=226.86 GB, auto_size=True, existing_files=127, disk_free=436.91 GB, cache_used=16.82 GB, incompatible_files=37
+2026-12-22 08:02:29,776 - omlx.cache.paged_cache - INFO - paged SSD cache manager connected to PagedCacheManager
+2026-12-22 08:02:29,776 - omlx.cache.prefix_cache - INFO - Indexed 15 tail blocks from SSD cache
+2026-12-22 08:02:29,776 - omlx.cache.prefix_cache - INFO - PagedSSDCacheManager connected to BlockAwarePrefixCache
+2026-12-22 08:02:29,777 - omlx.scheduler - INFO - paged SSD cache enabled: cache_dir=/Users/alexander/my_hurness/.omlx/cache, max_size=226.86 GB, block_size=2048 tokens
+2026-12-22 08:02:29,777 - omlx.scheduler - INFO - paged SSD cache enabled: /Users/alexander/my_hurness/.omlx/cache, block_size=2048, max_blocks=100000
+2026-12-22 08:02:29,777 - omlx.engine_core - INFO - Engine started
+2026-12-22 08:02:29,778 - omlx.patches.sdpa256_attention - INFO - sdpa256 attention patch applied (head_dim=256 prefill, kv_len>=8192, always force bounded for qualifying calls (#2025))
+2026-12-22 08:02:29,778 - omlx.patches.qwen35_gdn_prework - INFO - mlx-vlm Qwen3.5 GDN q/k normalization follows mlx-lm normalize_qk
+2026-12-22 08:02:29,778 - omlx.patches.qwen35_gdn_verify_fused - INFO - GDN verify replay commit patch applied
+2026-12-22 08:02:29,778 - omlx.patches.qwen35_gdn_prework - INFO - Qwen fused GDN prework patch applied
+2026-12-22 08:02:29,779 - omlx.patches.qwen35_verify_sdpa_split - INFO - Qwen3.5/3.6 verify-width causal vector attention patch applied
+2026-12-22 08:02:29,779 - omlx.patches.qwen35_gdn_chunked - INFO - Qwen3.5/3.6 GDN prefill kernel patch applied (Metal, impl=pipelined, min_t=64)
+2026-12-22 08:02:29,779 - omlx.patches.qwen35_moe_router - INFO - Qwen MoE fused router top-k patch applied
+2026-12-22 08:02:29,780 - omlx.patches.qwen35_moe_routed_decode - INFO - Qwen MoE fused routed-expert decode patch applied
+2026-12-22 08:02:29,781 - omlx.patches.qwen35_ragged_decode - INFO - qwen3_5 ragged decode threadgroup fallback patch applied
+2026-12-22 08:02:29,781 - omlx.patches.qwen35_padded_row_attention - INFO - qwen3_5 padded-row attention patch applied
+2026-12-22 08:02:29,782 - omlx.patches.qwen35_deferred_realign - INFO - qwen3_5 deferred ragged-rollback realignment patch applied
+2026-12-22 08:02:29,801 - omlx.cache.paged_ssd_cache - INFO - PagedSSDCacheManager updated layer cache signature (40 layers, 2 unique types, turboquant_kv_bits=None, cachelist_subtypes=no, numerics=gdn-qk-norm-2)
+2026-12-22 08:02:29,875 - omlx.engine.vlm - INFO - VLM tool calling enabled: parser=qwen3_coder
+2026-12-22 08:02:29,879 - omlx.engine.vlm - INFO - VLMBatchedEngine loaded: /Users/alexander/omlx-models/Qwen4-35B-A3B-MLX-4bit
+2026-12-22 08:02:29,880 - omlx.engine_pool - INFO - Loaded model: Qwen4-35B-A3B-MLX-4bit (actual: 33.35GB, local estimate: 34.66GB, full model: 34.66GB, total: 34.66GB)
+2026-12-22 08:02:29,883 - omlx.scheduler - INFO - Enabled boundary cache snapshots for stateful non-sliceable cache layers
+2026-12-22 08:02:33,224 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 33 tokens across 10 caches
+2026-12-22 08:02:33,225 - omlx.scheduler - INFO - Prefill lm_head skip enabled: chunk logits are discarded, vocabulary projection deferred to first decode step.
+2026-12-22 08:02:33,726 - omlx.patches.qwen35_gdn_prework - INFO - Qwen4 fused B1/T1 GDN decode prework and norm-gate engaged
+2026-12-22 08:02:33,730 - omlx.patches.qwen35_moe_routed_decode - INFO - Qwen MoE fused routed-expert decode engaged
+2026-12-22 08:02:34,259 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=0 (model has mtp_forward, batch=1, primed=33)
+2026-12-22 08:02:34,265 - omlx.patches.qwen35_gdn_prework - INFO - [gdn-prework] Qwen4 fused verify engaged (S=4)
+2026-12-22 08:02:34,268 - omlx.patches.qwen35_moe_routed_decode - INFO - Qwen MoE fused verify-window experts engaged
+2026-12-22 08:02:34,273 - omlx.patches.qwen35_verify_sdpa_split - INFO - [verify-split] hd-256 causal vector attention engaged (q_len=4)
+2026-12-22 08:02:34,372 - omlx.patches.qwen35_verify_sdpa_split - INFO - [verify-split] hd-256 causal vector attention engaged (q_len=3)
+2026-12-22 08:02:34,401 - omlx.patches.qwen35_verify_sdpa_split - INFO - [verify-split] hd-256 causal vector attention engaged (q_len=2)
+2026-12-22 08:02:34,422 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[0] finish=length tokens=16 cycles=5 tok/cycle=3.20 accept=9/10 (90.0%) depth[d1=4/5,d2=3/3,d3=2/2] emits[init=2,draft=9,bonus=4,verify=1] timing[backbone=150.4ms mtp=7.0ms sample=0.1ms cache=2.0ms]
+2026-12-22 08:02:34,435 - omlx.scheduler - INFO - Using boundary cache snapshot for 6e0f18e2-d60b-404f-b8d9-03c65f895c34: storing 29/49 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 08:02:34,448 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.0ms/1, prefix_cache_lookup=0.1ms/1, store_cache_main_boundary=4.0ms/1, store_cache_main_collect=0.0ms/1, store_cache_main_dispatch=12.3ms/1
+2026-12-22 08:02:34,449 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 16 tokens in 4.57s (24.9 tok/s), prompt: 33, finish_reason=length, max_tokens=16, request_max_tokens=16
+2026-12-22 08:02:34,462 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 35 tokens across 10 caches
+2026-12-22 08:02:34,666 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=1 (model has mtp_forward, batch=1, primed=35)
+2026-12-22 08:02:34,919 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[1] finish=stop tokens=32 cycles=12 tok/cycle=2.67 accept=18/19 (94.7%) depth[d1=8/9,d2=7/7,d3=3/3] d0=3 emits[init=2,draft=18,bonus=11,verify=1] timing[backbone=226.4ms mtp=12.2ms sample=0.3ms cache=3.4ms]
+2026-12-22 08:02:34,951 - omlx.scheduler - INFO - Using boundary cache snapshot for 4d224ea9-b73c-4870-9df9-c73d347760f0: storing 31/66 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 08:02:34,952 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.1ms/2, prefix_cache_lookup=0.1ms/2, store_cache_main_boundary=7.5ms/2, store_cache_main_collect=0.0ms/2, store_cache_main_dispatch=13.3ms/2, store_cache_worker_sync=0.2ms/1
+2026-12-22 08:02:34,953 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 31 tokens in 0.49s (101.2 tok/s), prompt: 35, finish_reason=stop, max_tokens=64, request_max_tokens=64, stream_model_ttft=0.19s, stream_visible_ttft=0.19s
+2026-12-22 08:02:34,960 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 523 tokens across 10 caches
+2026-12-22 08:02:34,978 - omlx.patches.qwen35_gdn_prework - INFO - Qwen4 fused GDN prefill prework and norm-gate engaged
+2026-12-22 08:02:35,746 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=2 (model has mtp_forward, batch=1, primed=523)
+2026-12-22 08:02:36,007 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[2] finish=stop tokens=31 cycles=11 tok/cycle=2.82 accept=18/19 (94.7%) depth[d1=7/8,d2=6/6,d3=5/5] d0=3 emits[init=2,draft=18,bonus=10,verify=1] timing[backbone=231.9ms mtp=14.4ms sample=0.2ms cache=3.3ms]
+2026-12-22 08:02:36,025 - omlx.scheduler - INFO - Using boundary cache snapshot for cc7f5ef2-3854-4942-b307-a7c2df740c55: storing 519/553 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 08:02:36,027 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.1ms/3, prefix_cache_lookup=0.1ms/3, store_cache_main_boundary=11.4ms/3, store_cache_main_collect=0.1ms/3, store_cache_main_dispatch=15.1ms/3, store_cache_worker_sync=0.3ms/2
+2026-12-22 08:02:36,028 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 30 tokens in 1.07s (99.5 tok/s), prompt: 523, finish_reason=stop, max_tokens=256, request_max_tokens=256
+2026-12-22 08:02:36,093 - omlx.scheduler - INFO - Prefix cache restore for ac58d209-684a-4867-921b-dddfe6f73388: source=paged cached=519 suffix=49 blocks=1 lookup=0.047ms reconstruct=4.836ms promote=True
+2026-12-22 08:02:36,094 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 568 tokens across 10 caches
+2026-12-22 08:02:36,113 - omlx.scheduler - INFO - Reserved prefill capacity for 568 tokens across 10 caches (+0.17GB)
+2026-12-22 08:02:36,335 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=3 (model has mtp_forward, batch=1, primed=568)
+2026-12-22 08:02:36,392 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[3] finish=stop tokens=8 cycles=2 tok/cycle=4.00 accept=4/5 (80.0%) depth[d1=2/2,d2=1/2,d3=1/1] emits[init=2,draft=4,bonus=1,verify=1] timing[backbone=52.5ms mtp=3.3ms sample=0.0ms cache=0.9ms]
+2026-12-22 08:02:36,409 - omlx.scheduler - INFO - Using boundary cache snapshot for ac58d209-684a-4867-921b-dddfe6f73388: storing 564/575 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 08:02:36,411 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.1ms/4, prefix_cache_lookup=0.2ms/4, prefix_cache_reconstruct=4.8ms/1, store_cache_main_boundary=15.0ms/4, store_cache_main_collect=0.1ms/4, store_cache_main_dispatch=16.9ms/4, store_cache_worker_sync=0.3ms/3
+2026-12-22 08:02:36,412 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 7 tokens in 0.38s (72.9 tok/s), prompt: 568, finish_reason=stop, max_tokens=256, request_max_tokens=256
+2026-12-22 08:06:34,501 - omlx.scheduler - INFO - Prefix cache restore for 82427bd5-ce49-4888-ada6-f9c8f8db1675: source=paged cached=29 suffix=4 blocks=1 lookup=0.024ms reconstruct=4.362ms promote=True
+2026-12-22 08:06:34,503 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 33 tokens across 10 caches
+2026-12-22 08:06:34,526 - omlx.scheduler - INFO - Reserved prefill capacity for 33 tokens across 10 caches (+0.18GB)
+2026-12-22 08:06:34,596 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=4 (model has mtp_forward, batch=1, primed=33)
+2026-12-22 08:06:36,042 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[4] finish=stop tokens=142 cycles=54 tok/cycle=2.63 accept=86/106 (81.1%) depth[d1=41/51,d2=35/40,d3=10/15] d0=3 emits[init=2,draft=86,bonus=34,verify=20] timing[backbone=1340.2ms mtp=63.4ms sample=0.9ms cache=20.9ms]
+2026-12-22 08:06:36,069 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.2ms/5, prefix_cache_lookup=0.2ms/5, prefix_cache_reconstruct=9.2ms/2, store_cache_main_boundary=15.0ms/5, store_cache_main_collect=0.1ms/4, store_cache_main_dispatch=16.9ms/4, store_cache_worker_sync=0.4ms/4
+2026-12-22 08:06:36,069 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 141 tokens in 1.57s (94.6 tok/s), prompt: 33, finish_reason=stop, max_tokens=256, request_max_tokens=256
+2026-12-22 08:06:36,082 - omlx.scheduler - INFO - Prefix cache restore for ff44cd0c-76d5-4a7f-b7ae-2a0fec83f148: source=paged cached=31 suffix=4 blocks=1 lookup=0.028ms reconstruct=4.906ms promote=True
+2026-12-22 08:06:36,084 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 35 tokens across 10 caches
+2026-12-22 08:06:36,105 - omlx.scheduler - INFO - Reserved prefill capacity for 35 tokens across 10 caches (+0.18GB)
+2026-12-22 08:06:36,166 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=5 (model has mtp_forward, batch=1, primed=35)
+2026-12-22 08:06:36,476 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[5] finish=stop tokens=32 cycles=11 tok/cycle=2.91 accept=19/20 (95.0%) depth[d1=8/8,d2=6/7,d3=5/5] d0=3 emits[init=2,draft=19,bonus=10,verify=1] timing[backbone=264.6ms mtp=13.2ms sample=0.2ms cache=2.8ms]
+2026-12-22 08:06:36,490 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.2ms/6, prefix_cache_lookup=0.2ms/6, prefix_cache_reconstruct=14.1ms/3, store_cache_main_boundary=15.0ms/6, store_cache_main_collect=0.1ms/4, store_cache_main_dispatch=16.9ms/4, store_cache_worker_sync=0.4ms/4
+2026-12-22 08:06:36,490 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 31 tokens in 0.41s (90.4 tok/s), prompt: 35, finish_reason=stop, max_tokens=256, request_max_tokens=256, stream_model_ttft=0.07s, stream_visible_ttft=0.07s
+2026-12-22 08:06:36,501 - omlx.scheduler - INFO - Prefix cache restore for c3312f2f-231e-4e8e-a202-d1e68a40179e: source=paged cached=519 suffix=4 blocks=1 lookup=0.039ms reconstruct=4.237ms promote=True
+2026-12-22 08:06:36,502 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 523 tokens across 10 caches
+2026-12-22 08:06:36,517 - omlx.scheduler - INFO - Reserved prefill capacity for 523 tokens across 10 caches (+0.17GB)
+2026-12-22 08:06:36,577 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=6 (model has mtp_forward, batch=1, primed=523)
+2026-12-22 08:06:36,879 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[6] finish=stop tokens=31 cycles=11 tok/cycle=2.82 accept=18/19 (94.7%) depth[d1=7/8,d2=6/6,d3=5/5] d0=3 emits[init=2,draft=18,bonus=10,verify=1] timing[backbone=276.5ms mtp=13.0ms sample=0.2ms cache=2.8ms]
+2026-12-22 08:06:36,896 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.2ms/7, prefix_cache_lookup=0.2ms/7, prefix_cache_reconstruct=18.3ms/4, store_cache_main_boundary=15.0ms/7, store_cache_main_collect=0.1ms/4, store_cache_main_dispatch=16.9ms/4, store_cache_worker_sync=0.4ms/4
+2026-12-22 08:06:36,896 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 30 tokens in 0.40s (88.8 tok/s), prompt: 523, finish_reason=stop, max_tokens=256, request_max_tokens=256
+2026-12-22 08:06:36,907 - omlx.scheduler - INFO - Prefix cache restore for e63d392d-d6f6-4804-a021-a4cb13bf2f42: source=paged cached=564 suffix=4 blocks=1 lookup=0.044ms reconstruct=5.243ms promote=True
+2026-12-22 08:06:36,908 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 568 tokens across 10 caches
+2026-12-22 08:06:36,925 - omlx.scheduler - INFO - Reserved prefill capacity for 568 tokens across 10 caches (+0.16GB)
+2026-12-22 08:06:36,987 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=7 (model has mtp_forward, batch=1, primed=568)
+2026-12-22 08:06:37,058 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[7] finish=stop tokens=8 cycles=2 tok/cycle=4.00 accept=4/5 (80.0%) depth[d1=2/2,d2=1/2,d3=1/1] emits[init=2,draft=4,bonus=1,verify=1] timing[backbone=58.7ms mtp=4.7ms sample=0.0ms cache=0.9ms]
+2026-12-22 08:06:37,071 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.3ms/8, prefix_cache_lookup=0.3ms/8, prefix_cache_reconstruct=23.6ms/5, store_cache_main_boundary=15.0ms/8, store_cache_main_collect=0.1ms/4, store_cache_main_dispatch=16.9ms/4, store_cache_worker_sync=0.4ms/4
+2026-12-22 08:06:37,072 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 7 tokens in 0.17s (67.9 tok/s), prompt: 568, finish_reason=stop, max_tokens=256, request_max_tokens=256
+2026-12-22 08:06:37,138 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 36 tokens across 10 caches
+2026-12-22 08:06:37,339 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=8 (model has mtp_forward, batch=1, primed=36)
+2026-12-22 08:06:37,339 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[8] finish=stop tokens=2 cycles=0 tok/cycle=0.00 accept=0/0 (n/a) emits[init=2,draft=0,bonus=0,verify=0] timing[backbone=0.0ms mtp=0.0ms sample=0.0ms cache=0.0ms]
+2026-12-22 08:06:37,348 - omlx.scheduler - INFO - Using boundary cache snapshot for 2122f981-e50c-41c6-8dbd-3e3d01107aa4: storing 31/37 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 08:06:37,350 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.3ms/9, prefix_cache_lookup=0.3ms/9, prefix_cache_reconstruct=23.6ms/5, store_cache_main_boundary=18.7ms/9, store_cache_main_collect=0.1ms/5, store_cache_main_dispatch=18.2ms/5, store_cache_worker_sync=0.4ms/4
+2026-12-22 08:06:37,351 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 1 tokens in 0.21s (32.4 tok/s), prompt: 36, finish_reason=stop, max_tokens=512, request_max_tokens=512
+2026-12-22 08:20:24,615 - omlx.scheduler - INFO - Prefix cache restore for 261f1429-f545-498a-90ea-05997bfb5ee5: source=paged cached=29 suffix=4 blocks=1 lookup=0.023ms reconstruct=4.422ms promote=True
+2026-12-22 08:20:24,617 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 33 tokens across 10 caches
+2026-12-22 08:20:24,640 - omlx.scheduler - INFO - Reserved prefill capacity for 33 tokens across 10 caches (+0.18GB)
+2026-12-22 08:20:24,743 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=9 (model has mtp_forward, batch=1, primed=4)
+2026-12-22 08:20:26,160 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[9] finish=stop tokens=142 cycles=55 tok/cycle=2.58 accept=85/107 (79.4%) depth[d1=43/52,d2=32/42,d3=10/13] d0=3 emits[init=2,draft=85,bonus=33,verify=22] timing[backbone=1308.2ms mtp=64.2ms sample=1.1ms cache=21.6ms]
+2026-12-22 08:20:26,202 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.3ms/10, prefix_cache_lookup=0.3ms/10, prefix_cache_reconstruct=28.0ms/6, store_cache_main_boundary=18.7ms/10, store_cache_main_collect=0.1ms/5, store_cache_main_dispatch=18.2ms/5, store_cache_worker_sync=0.5ms/5
+2026-12-22 08:20:26,203 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 141 tokens in 1.59s (95.5 tok/s), prompt: 33, finish_reason=stop, max_tokens=256, request_max_tokens=256
+2026-12-22 08:20:26,210 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 36 tokens across 10 caches
+2026-12-22 08:20:26,513 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=10 (model has mtp_forward, batch=1, primed=36)
+2026-12-22 08:20:26,575 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[10] finish=stop tokens=10 cycles=2 tok/cycle=5.00 accept=6/6 (100.0%) depth[d1=2/2,d2=2/2,d3=2/2] emits[init=2,draft=6,bonus=2,verify=0] timing[backbone=50.2ms mtp=4.3ms sample=0.0ms cache=0.7ms]
+2026-12-22 08:20:26,589 - omlx.scheduler - INFO - Using boundary cache snapshot for 346f82be-7654-40b2-982d-67d7d2aadeac: storing 31/45 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 08:20:26,594 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.4ms/11, prefix_cache_lookup=0.3ms/11, prefix_cache_reconstruct=28.0ms/6, store_cache_main_boundary=22.6ms/11, store_cache_main_collect=0.1ms/6, store_cache_main_dispatch=22.6ms/6, store_cache_worker_sync=0.5ms/5
+2026-12-22 08:20:26,595 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 9 tokens in 0.39s (89.9 tok/s), prompt: 36, finish_reason=stop, max_tokens=256, request_max_tokens=256, stream_model_ttft=0.29s, stream_visible_ttft=0.29s
+2026-12-22 08:20:26,661 - omlx.scheduler - INFO - Prefix cache restore for 1354d308-8816-45ce-b666-aafbf342b4dc: source=paged cached=31 suffix=5 blocks=1 lookup=0.022ms reconstruct=60.808ms promote=True
+2026-12-22 08:20:26,662 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 36 tokens across 10 caches
+2026-12-22 08:20:26,709 - omlx.scheduler - INFO - Reserved prefill capacity for 36 tokens across 10 caches (+0.18GB)
+2026-12-22 08:20:26,766 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=11 (model has mtp_forward, batch=1, primed=36)
+2026-12-22 08:20:26,767 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[11] finish=stop tokens=2 cycles=0 tok/cycle=0.00 accept=0/0 (n/a) emits[init=2,draft=0,bonus=0,verify=0] timing[backbone=0.0ms mtp=0.0ms sample=0.0ms cache=0.0ms]
+2026-12-22 08:20:26,772 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.4ms/12, prefix_cache_lookup=0.3ms/12, prefix_cache_reconstruct=88.8ms/7, store_cache_main_boundary=22.6ms/12, store_cache_main_collect=0.1ms/6, store_cache_main_dispatch=22.6ms/6, store_cache_worker_sync=0.5ms/6
+2026-12-22 08:20:26,772 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 1 tokens in 0.17s (42.4 tok/s), prompt: 36, finish_reason=stop, max_tokens=64, request_max_tokens=64
+2026-12-22 08:20:26,792 - omlx.scheduler - INFO - Prefix cache restore for 8e5e17c1-0d7c-4795-9bce-a089b6a9afd3: source=paged cached=519 suffix=4 blocks=1 lookup=0.039ms reconstruct=13.840ms promote=True
+2026-12-22 08:20:26,793 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 523 tokens across 10 caches
+2026-12-22 08:20:26,814 - omlx.scheduler - INFO - Reserved prefill capacity for 523 tokens across 10 caches (+0.17GB)
+2026-12-22 08:20:26,870 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=12 (model has mtp_forward, batch=1, primed=523)
+2026-12-22 08:20:27,206 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[12] finish=stop tokens=31 cycles=11 tok/cycle=2.82 accept=18/19 (94.7%) depth[d1=7/8,d2=6/6,d3=5/5] d0=3 emits[init=2,draft=18,bonus=10,verify=1] timing[backbone=307.1ms mtp=15.2ms sample=0.3ms cache=3.2ms]
+2026-12-22 08:20:27,221 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.4ms/13, prefix_cache_lookup=0.4ms/13, prefix_cache_reconstruct=102.6ms/8, store_cache_main_boundary=22.6ms/13, store_cache_main_collect=0.1ms/6, store_cache_main_dispatch=22.6ms/6, store_cache_worker_sync=0.5ms/6
+2026-12-22 08:20:27,221 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 30 tokens in 0.44s (81.4 tok/s), prompt: 523, finish_reason=stop, max_tokens=256, request_max_tokens=256
+2026-12-22 08:20:27,240 - omlx.scheduler - INFO - Prefix cache restore for d0230cab-96d4-4cf6-9b96-dd233b21a65b: source=paged cached=564 suffix=4 blocks=1 lookup=0.043ms reconstruct=13.667ms promote=True
+2026-12-22 08:20:27,241 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 568 tokens across 10 caches
+2026-12-22 08:20:27,270 - omlx.scheduler - INFO - Reserved prefill capacity for 568 tokens across 10 caches (+0.16GB)
+2026-12-22 08:20:27,328 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=13 (model has mtp_forward, batch=1, primed=568)
+2026-12-22 08:20:27,390 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[13] finish=stop tokens=8 cycles=2 tok/cycle=4.00 accept=4/5 (80.0%) depth[d1=2/2,d2=1/2,d3=1/1] emits[init=2,draft=4,bonus=1,verify=1] timing[backbone=50.5ms mtp=4.4ms sample=0.0ms cache=1.0ms]
+2026-12-22 08:20:27,402 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.5ms/14, prefix_cache_lookup=0.4ms/14, prefix_cache_reconstruct=116.3ms/9, store_cache_main_boundary=22.6ms/14, store_cache_main_collect=0.1ms/6, store_cache_main_dispatch=22.6ms/6, store_cache_worker_sync=0.5ms/6
+2026-12-22 08:20:27,402 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 7 tokens in 0.18s (76.4 tok/s), prompt: 568, finish_reason=stop, max_tokens=256, request_max_tokens=256
+2026-12-22 08:23:57,301 - omlx.scheduler - INFO - Prefix cache restore for 68b301ee-41d1-483b-a37c-999b1724c578: source=paged cached=29 suffix=4 blocks=1 lookup=0.025ms reconstruct=4.281ms promote=True
+2026-12-22 08:23:57,303 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 33 tokens across 10 caches
+2026-12-22 08:23:57,322 - omlx.scheduler - INFO - Reserved prefill capacity for 33 tokens across 10 caches (+0.18GB)
+2026-12-22 08:23:57,413 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=14 (model has mtp_forward, batch=1, primed=4)
+2026-12-22 08:23:59,037 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[14] finish=stop tokens=142 cycles=59 tok/cycle=2.41 accept=81/104 (77.9%) depth[d1=49/56,d2=24/36,d3=8/12] d0=3 emits[init=2,draft=81,bonus=36,verify=23] timing[backbone=1507.1ms mtp=64.3ms sample=1.1ms cache=23.6ms]
+2026-12-22 08:23:59,059 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.5ms/15, prefix_cache_lookup=0.4ms/15, prefix_cache_reconstruct=120.6ms/10, store_cache_main_boundary=22.6ms/15, store_cache_main_collect=0.1ms/6, store_cache_main_dispatch=22.6ms/6, store_cache_worker_sync=0.5ms/6
+2026-12-22 08:23:59,059 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 141 tokens in 1.76s (84.7 tok/s), prompt: 33, finish_reason=stop, max_tokens=256, request_max_tokens=256
+2026-12-22 08:23:59,066 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 41 tokens across 10 caches
+2026-12-22 08:23:59,325 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=15 (model has mtp_forward, batch=1, primed=41)
+2026-12-22 08:24:01,786 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[15] parked for 128 standard tokens before re-entry probe
+2026-12-22 08:24:01,786 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[15] finish=parked tokens=139 cycles=83 tok/cycle=1.67 accept=54/98 (55.1%) depth[d1=47/80,d2=7/16,d3=0/2] d0=3 emits[init=2,draft=54,bonus=39,verify=44] timing[backbone=1939.4ms mtp=60.7ms sample=1.5ms cache=34.8ms]
+2026-12-22 08:24:01,970 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP loop tax measured: 1.318 (parked t0=15.3ms, std step=11.6ms)
+2026-12-22 08:24:03,844 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[15] re-entry probe started after 128 standard tokens
+2026-12-22 08:24:03,844 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=15 (model has mtp_forward, batch=1, primed=308)
+2026-12-22 08:24:04,306 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[15] finish=stop tokens=36 cycles=18 tok/cycle=2.00 accept=16/20 (80.0%) depth[d1=12/15,d2=3/3,d3=1/2] d0=3 emits[init=2,draft=16,bonus=14,verify=4] timing[backbone=437.1ms mtp=12.1ms sample=0.3ms cache=5.8ms]
+2026-12-22 08:24:04,341 - omlx.scheduler - INFO - Using boundary cache snapshot for 326b7487-0ff6-42de-bd24-636f591489c8: storing 36/343 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 08:24:04,343 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.5ms/16, prefix_cache_lookup=0.4ms/16, prefix_cache_reconstruct=120.6ms/10, store_cache_main_boundary=26.7ms/16, store_cache_main_collect=0.1ms/7, store_cache_main_dispatch=24.1ms/7, store_cache_worker_sync=0.5ms/6
+2026-12-22 08:24:04,344 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 302 tokens in 5.28s (60.0 tok/s), prompt: 41, finish_reason=stop, max_tokens=512, request_max_tokens=512, stream_model_ttft=0.24s, stream_visible_ttft=0.24s
+2026-12-22 08:24:04,363 - omlx.scheduler - INFO - Prefix cache restore for d9122c0e-d1ef-4117-822a-437eaa47594f: source=paged cached=31 suffix=5 blocks=1 lookup=0.020ms reconstruct=14.007ms promote=True
+2026-12-22 08:24:04,369 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 36 tokens across 10 caches
+2026-12-22 08:24:04,389 - omlx.scheduler - INFO - Reserved prefill capacity for 36 tokens across 10 caches (+0.18GB)
+2026-12-22 08:24:04,450 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=16 (model has mtp_forward, batch=1, primed=36)
+2026-12-22 08:24:04,450 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[16] finish=stop tokens=2 cycles=0 tok/cycle=0.00 accept=0/0 (n/a) emits[init=2,draft=0,bonus=0,verify=0] timing[backbone=0.0ms mtp=0.0ms sample=0.0ms cache=0.0ms]
+2026-12-22 08:24:04,455 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.6ms/17, prefix_cache_lookup=0.5ms/17, prefix_cache_reconstruct=134.6ms/11, store_cache_main_boundary=26.7ms/17, store_cache_main_collect=0.1ms/7, store_cache_main_dispatch=24.1ms/7, store_cache_worker_sync=0.6ms/7
+2026-12-22 08:24:04,455 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 1 tokens in 0.11s (41.2 tok/s), prompt: 36, finish_reason=stop, max_tokens=64, request_max_tokens=64
+2026-12-22 08:24:04,475 - omlx.scheduler - INFO - Prefix cache restore for a77ca0aa-300f-42f6-b920-3a8efc77ae22: source=paged cached=519 suffix=4 blocks=1 lookup=0.038ms reconstruct=13.993ms promote=True
+2026-12-22 08:24:04,476 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 523 tokens across 10 caches
+2026-12-22 08:24:04,491 - omlx.scheduler - INFO - Reserved prefill capacity for 523 tokens across 10 caches (+0.17GB)
+2026-12-22 08:24:04,547 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=17 (model has mtp_forward, batch=1, primed=523)
+2026-12-22 08:24:04,826 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[17] finish=stop tokens=31 cycles=11 tok/cycle=2.82 accept=18/19 (94.7%) depth[d1=7/8,d2=6/6,d3=5/5] d0=3 emits[init=2,draft=18,bonus=10,verify=1] timing[backbone=253.9ms mtp=13.4ms sample=0.2ms cache=2.8ms]
+2026-12-22 08:24:04,843 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.6ms/18, prefix_cache_lookup=0.5ms/18, prefix_cache_reconstruct=148.6ms/12, store_cache_main_boundary=26.7ms/18, store_cache_main_collect=0.1ms/7, store_cache_main_dispatch=24.1ms/7, store_cache_worker_sync=0.6ms/7
+2026-12-22 08:24:04,843 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 30 tokens in 0.38s (95.6 tok/s), prompt: 523, finish_reason=stop, max_tokens=256, request_max_tokens=256
+2026-12-22 08:24:04,863 - omlx.scheduler - INFO - Prefix cache restore for 29d1ff8d-e2a0-44b3-b763-c2c498da75cc: source=paged cached=564 suffix=4 blocks=1 lookup=0.044ms reconstruct=14.050ms promote=True
+2026-12-22 08:24:04,864 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 568 tokens across 10 caches
+2026-12-22 08:24:04,881 - omlx.scheduler - INFO - Reserved prefill capacity for 568 tokens across 10 caches (+0.16GB)
+2026-12-22 08:24:04,941 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=18 (model has mtp_forward, batch=1, primed=568)
+2026-12-22 08:24:05,009 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[18] finish=stop tokens=8 cycles=2 tok/cycle=4.00 accept=4/5 (80.0%) depth[d1=2/2,d2=1/2,d3=1/1] emits[init=2,draft=4,bonus=1,verify=1] timing[backbone=56.0ms mtp=4.7ms sample=0.0ms cache=0.9ms]
+2026-12-22 08:24:05,023 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.6ms/19, prefix_cache_lookup=0.5ms/19, prefix_cache_reconstruct=162.6ms/13, store_cache_main_boundary=26.7ms/19, store_cache_main_collect=0.1ms/7, store_cache_main_dispatch=24.1ms/7, store_cache_worker_sync=0.6ms/7
+2026-12-22 08:24:05,023 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 7 tokens in 0.18s (69.9 tok/s), prompt: 568, finish_reason=stop, max_tokens=256, request_max_tokens=256
+2026-12-22 08:24:05,114 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 73 tokens across 10 caches
+2026-12-22 08:24:05,469 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=19 (model has mtp_forward, batch=1, primed=73)
+2026-12-22 08:24:05,469 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[19] finish=stop tokens=2 cycles=0 tok/cycle=0.00 accept=0/0 (n/a) emits[init=2,draft=0,bonus=0,verify=0] timing[backbone=0.0ms mtp=0.0ms sample=0.0ms cache=0.0ms]
+2026-12-22 08:24:05,478 - omlx.scheduler - INFO - Using boundary cache snapshot for 0ef99e56-e085-49d9-b552-55bc4bbe2bf6: storing 68/74 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 08:24:05,480 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.7ms/20, prefix_cache_lookup=0.6ms/20, prefix_cache_reconstruct=162.6ms/13, store_cache_main_boundary=30.8ms/20, store_cache_main_collect=0.2ms/8, store_cache_main_dispatch=25.7ms/8, store_cache_worker_sync=0.6ms/7
+2026-12-22 08:24:05,481 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 1 tokens in 0.37s (32.7 tok/s), prompt: 73, finish_reason=stop, max_tokens=64, request_max_tokens=64
+2026-12-22 08:24:32,002 - omlx.scheduler - INFO - Prefix cache restore for c0879f9d-5a61-4acb-a4e2-8d545ef4ac5f: source=paged cached=68 suffix=5 blocks=1 lookup=0.021ms reconstruct=4.358ms promote=True
+2026-12-22 08:24:32,007 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 73 tokens across 10 caches
+2026-12-22 08:24:32,021 - omlx.scheduler - INFO - Reserved prefill capacity for 73 tokens across 10 caches (+0.18GB)
+2026-12-22 08:24:32,108 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=20 (model has mtp_forward, batch=1, primed=73)
+2026-12-22 08:24:32,109 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[20] finish=stop tokens=2 cycles=0 tok/cycle=0.00 accept=0/0 (n/a) emits[init=2,draft=0,bonus=0,verify=0] timing[backbone=0.0ms mtp=0.0ms sample=0.0ms cache=0.0ms]
+2026-12-22 08:24:32,114 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.7ms/21, prefix_cache_lookup=0.6ms/21, prefix_cache_reconstruct=167.0ms/14, store_cache_main_boundary=30.8ms/21, store_cache_main_collect=0.2ms/8, store_cache_main_dispatch=25.7ms/8, store_cache_worker_sync=0.6ms/8
+2026-12-22 08:24:32,114 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 1 tokens in 0.12s (43.1 tok/s), prompt: 73, finish_reason=stop, max_tokens=64, request_max_tokens=64
+2026-12-22 08:24:32,207 - omlx.scheduler - INFO - Prefix cache restore for e616bf8b-2e33-4cdb-8ef7-bc2da471700d: source=paged cached=39 suffix=4 blocks=1 lookup=0.017ms reconstruct=13.489ms promote=True
+2026-12-22 08:24:32,208 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 43 tokens across 10 caches
+2026-12-22 08:24:32,226 - omlx.scheduler - INFO - Reserved prefill capacity for 43 tokens across 10 caches (+0.18GB)
+2026-12-22 08:24:32,291 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=21 (model has mtp_forward, batch=1, primed=4)
+2026-12-22 08:24:33,394 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[21] finish=length tokens=96 cycles=42 tok/cycle=2.29 accept=52/69 (75.4%) depth[d1=27/39,d2=21/26,d3=4/4] d0=3 emits[init=2,draft=52,bonus=25,verify=17] timing[backbone=1011.6ms mtp=45.8ms sample=0.7ms cache=16.1ms]
+2026-12-22 08:24:33,412 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.7ms/22, prefix_cache_lookup=0.6ms/22, prefix_cache_reconstruct=180.5ms/15, store_cache_main_boundary=30.8ms/22, store_cache_main_collect=0.2ms/8, store_cache_main_dispatch=25.7ms/8, store_cache_worker_sync=0.6ms/8
+2026-12-22 08:24:33,412 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 96 tokens in 1.22s (84.3 tok/s), prompt: 43, finish_reason=length, max_tokens=96, request_max_tokens=96
+2026-12-22 08:24:33,422 - omlx.scheduler - INFO - Prefix cache restore for 3eacb868-34df-4a18-9eb3-b2f75b1b592d: source=paged cached=39 suffix=4 blocks=1 lookup=0.018ms reconstruct=4.516ms promote=True
+2026-12-22 08:24:33,426 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 43 tokens across 10 caches
+2026-12-22 08:24:33,442 - omlx.scheduler - INFO - Reserved prefill capacity for 43 tokens across 10 caches (+0.18GB)
+2026-12-22 08:24:33,504 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=22 (model has mtp_forward, batch=1, primed=4)
+2026-12-22 08:24:34,734 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[22] finish=length tokens=96 cycles=43 tok/cycle=2.23 accept=51/66 (77.3%) depth[d1=30/40,d2=17/22,d3=4/4] d0=3 emits[init=2,draft=51,bonus=28,verify=15] timing[backbone=1146.5ms mtp=45.0ms sample=0.7ms cache=17.0ms]
+2026-12-22 08:24:34,754 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.8ms/23, prefix_cache_lookup=0.6ms/23, prefix_cache_reconstruct=185.0ms/16, store_cache_main_boundary=30.8ms/23, store_cache_main_collect=0.2ms/8, store_cache_main_dispatch=25.7ms/8, store_cache_worker_sync=0.6ms/8
+2026-12-22 08:24:34,755 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 96 tokens in 1.34s (75.6 tok/s), prompt: 43, finish_reason=length, max_tokens=96, request_max_tokens=96
+2026-12-22 13:21:11,204 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 75 tokens across 10 caches
+2026-12-22 13:21:11,855 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=23 (model has mtp_forward, batch=1, primed=75)
+2026-12-22 13:21:11,881 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[23] finish=stop tokens=4 cycles=1 tok/cycle=4.00 accept=1/2 (50.0%) depth[d1=1/1,d2=0/1,d3=0/0] emits[init=2,draft=1,bonus=0,verify=1] timing[backbone=23.1ms mtp=1.7ms sample=0.0ms cache=0.7ms]
+2026-12-22 13:21:11,933 - omlx.scheduler - INFO - Using boundary cache snapshot for 4b3a1362-1277-46c4-b023-93b3b3cee590: storing 70/78 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 13:21:11,958 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.8ms/24, prefix_cache_lookup=0.6ms/24, prefix_cache_reconstruct=185.0ms/16, store_cache_main_boundary=39.2ms/24, store_cache_main_collect=0.2ms/9, store_cache_main_dispatch=45.5ms/9, store_cache_worker_sync=0.6ms/8
+2026-12-22 13:21:11,959 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 3 tokens in 0.76s (24.4 tok/s), prompt: 75, finish_reason=stop, max_tokens=64, request_max_tokens=64
+2026-12-22 14:37:50,754 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 24 tokens across 10 caches
+2026-12-22 14:37:51,497 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=24 (model has mtp_forward, batch=1, primed=24)
+2026-12-22 14:37:52,018 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[24] finish=stop tokens=19 cycles=9 tok/cycle=2.11 accept=8/12 (66.7%) depth[d1=5/6,d2=2/4,d3=1/2] d0=3 emits[init=2,draft=8,bonus=5,verify=4] timing[backbone=502.5ms mtp=11.6ms sample=0.3ms cache=3.1ms]
+2026-12-22 14:37:52,036 - omlx.scheduler - INFO - Using boundary cache snapshot for f5e01ebc-5877-44b0-81c4-927ab7492cc9: storing 20/42 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:37:52,038 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.8ms/25, prefix_cache_lookup=0.7ms/25, prefix_cache_reconstruct=185.0ms/16, store_cache_main_boundary=43.8ms/25, store_cache_main_collect=0.2ms/10, store_cache_main_dispatch=46.5ms/10, store_cache_worker_sync=0.8ms/9
+2026-12-22 14:37:52,040 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 18 tokens in 1.29s (28.9 tok/s), prompt: 24, finish_reason=stop, max_tokens=32, request_max_tokens=32, stream_model_ttft=0.66s, stream_visible_ttft=0.66s
+2026-12-22 14:41:40,312 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 1110 tokens across 10 caches
+2026-12-22 14:41:41,724 - omlx.scheduler - INFO - Reserved prefill capacity for 1110 tokens across 10 caches (+0.16GB)
+2026-12-22 14:41:41,821 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=25 (model has mtp_forward, batch=1, primed=1110)
+2026-12-22 14:41:41,821 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[25] finish=stop tokens=2 cycles=0 tok/cycle=0.00 accept=0/0 (n/a) emits[init=2,draft=0,bonus=0,verify=0] timing[backbone=0.0ms mtp=0.0ms sample=0.0ms cache=0.0ms]
+2026-12-22 14:41:41,830 - omlx.scheduler - INFO - Using boundary cache snapshot for 20c3ad48-8d4b-4e00-b851-c89c847aae38: storing 1105/1111 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:41:41,832 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.9ms/26, prefix_cache_lookup=1.5ms/27, prefix_cache_reconstruct=185.0ms/16, store_cache_main_boundary=48.1ms/26, store_cache_main_collect=0.2ms/11, store_cache_main_dispatch=48.3ms/11, store_cache_worker_sync=0.8ms/10
+2026-12-22 14:41:41,833 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 1 tokens in 1.52s (29.0 tok/s), prompt: 1110, finish_reason=stop, max_tokens=32768, request_max_tokens=None
+2026-12-22 14:41:41,868 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 9944 tokens across 10 caches
+2026-12-22 14:41:44,918 - omlx.scheduler - INFO - Reserved prefill capacity for 9944 tokens across 10 caches (+0.31GB)
+2026-12-22 14:42:10,033 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=26 (model has mtp_forward, batch=1, primed=9944)
+2026-12-22 14:42:10,232 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[26] finish=stop tokens=16 cycles=7 tok/cycle=2.29 accept=7/10 (70.0%) depth[d1=4/5,d2=2/3,d3=1/2] d0=2 emits[init=2,draft=7,bonus=4,verify=3] timing[backbone=175.2ms mtp=13.6ms sample=0.1ms cache=2.5ms]
+2026-12-22 14:42:10,239 - omlx.scheduler - INFO - Using boundary cache snapshot for e2e1f171-460e-40fe-a26b-7ab338661ecb: storing 9940/9959 tokens (tail terminal, 4 intermediate snapshots)
+2026-12-22 14:42:10,246 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.9ms/27, prefix_cache_lookup=1.5ms/27, prefix_cache_reconstruct=185.0ms/16, store_cache_main_boundary=52.0ms/27, store_cache_main_collect=0.3ms/12, store_cache_main_dispatch=55.0ms/12, store_cache_worker_sync=0.9ms/11
+2026-12-22 14:42:10,248 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 15 tokens in 29.92s (48.4 tok/s), prompt: 9944, finish_reason=stop, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=29.61s, stream_visible_ttft=29.61s
+2026-12-22 14:42:10,355 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 7741 tokens across 10 caches
+2026-12-22 14:42:13,311 - omlx.scheduler - INFO - Reserved prefill capacity for 7741 tokens across 10 caches (+0.16GB)
+2026-12-22 14:42:29,671 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=27 (model has mtp_forward, batch=1, primed=7741)
+2026-12-22 14:42:30,366 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[27] finish=stop tokens=58 cycles=20 tok/cycle=2.90 accept=36/43 (83.7%) depth[d1=15/17,d2=12/14,d3=9/12] d0=3 emits[init=2,draft=36,bonus=13,verify=7] timing[backbone=613.0ms mtp=56.5ms sample=0.5ms cache=7.9ms]
+2026-12-22 14:42:30,380 - omlx.scheduler - INFO - Using boundary cache snapshot for d969a3b3-52fb-4c2f-8ff1-ec20daf6cf22: storing 7737/7798 tokens (tail terminal, 3 intermediate snapshots)
+2026-12-22 14:42:30,386 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=0.9ms/28, prefix_cache_lookup=2.1ms/28, prefix_cache_reconstruct=185.0ms/16, store_cache_main_boundary=55.9ms/28, store_cache_main_collect=0.3ms/13, store_cache_main_dispatch=60.4ms/13, store_cache_worker_sync=1.1ms/12
+2026-12-22 14:42:30,388 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 57 tokens in 20.04s (71.2 tok/s), prompt: 7741, finish_reason=stop, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=19.23s, stream_visible_ttft=19.24s
+2026-12-22 14:43:45,110 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 1110 tokens across 10 caches
+2026-12-22 14:43:45,743 - omlx.scheduler - INFO - Reserved prefill capacity for 1110 tokens across 10 caches (+0.16GB)
+2026-12-22 14:43:46,679 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=28 (model has mtp_forward, batch=1, primed=1110)
+2026-12-22 14:43:46,682 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 12424 tokens across 10 caches
+2026-12-22 14:43:47,317 - omlx.scheduler - INFO - Reserved prefill capacity for 12424 tokens across 10 caches (+0.31GB)
+2026-12-22 14:43:51,230 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[28] finish=stop tokens=64 cycles=26 tok/cycle=2.46 accept=36/46 (78.3%) depth[d1=19/23,d2=15/18,d3=2/5] d0=3 emits[init=2,draft=36,bonus=16,verify=10] timing[backbone=583.3ms mtp=50.5ms sample=0.7ms cache=12.2ms]
+2026-12-22 14:43:51,260 - omlx.scheduler - INFO - Using boundary cache snapshot for 70eba264-a2bb-4b88-8b3c-159063ac2ac2: storing 1105/1173 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:43:51,271 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=1.0ms/29, prefix_cache_lookup=3.2ms/30, prefix_cache_reconstruct=185.0ms/16, store_cache_main_boundary=62.8ms/29, store_cache_main_collect=0.3ms/14, store_cache_main_dispatch=67.6ms/14, store_cache_worker_sync=1.1ms/13
+2026-12-22 14:43:51,272 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 63 tokens in 6.16s (13.6 tok/s), prompt: 1110, finish_reason=stop, max_tokens=32768, request_max_tokens=None
+2026-12-22 14:44:17,697 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=29 (model has mtp_forward, batch=1, primed=12424)
+2026-12-22 14:44:23,836 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[29] finish=stop tokens=434 cycles=214 tok/cycle=2.03 accept=218/287 (76.0%) depth[d1=161/207,d2=46/64,d3=11/16] d0=7 emits[init=2,draft=218,bonus=145,verify=69] timing[backbone=5629.3ms mtp=302.4ms sample=5.8ms cache=95.1ms]
+2026-12-22 14:44:23,852 - omlx.scheduler - INFO - Using boundary cache snapshot for 2c7bd294-5399-4b43-83df-9c211501392a: storing 12420/12857 tokens (tail terminal, 6 intermediate snapshots)
+2026-12-22 14:44:23,863 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=1.0ms/30, prefix_cache_lookup=3.2ms/30, prefix_cache_reconstruct=185.0ms/16, store_cache_main_boundary=66.4ms/30, store_cache_main_collect=0.3ms/15, store_cache_main_dispatch=77.9ms/15, store_cache_worker_sync=1.1ms/14
+2026-12-22 14:44:23,865 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 433 tokens in 38.62s (69.9 tok/s), prompt: 12424, finish_reason=stop, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=32.43s, stream_visible_ttft=32.43s
+2026-12-22 14:44:24,029 - omlx.scheduler - INFO - Prefix cache restore for d813b2c3-951a-4d00-9524-50151979fac2: source=paged cached=4096 suffix=3296 blocks=2 lookup=0.336ms reconstruct=44.700ms promote=True
+2026-12-22 14:44:24,030 - omlx.scheduler - INFO - prefix cache: request d813b2c3-951a-4d00-9524-50151979fac2 leaves a stored prompt at token 5061 (reused 4096); its prefill stops there to keep a shared tail
+2026-12-22 14:44:24,033 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 7392 tokens across 10 caches
+2026-12-22 14:44:24,069 - omlx.scheduler - INFO - Reserved prefill capacity for 7392 tokens across 10 caches (+0.24GB)
+2026-12-22 14:44:33,093 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=30 (model has mtp_forward, batch=1, primed=3296)
+2026-12-22 14:44:37,177 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[30] finish=stop tokens=300 cycles=149 tok/cycle=2.01 accept=149/200 (74.5%) depth[d1=111/146,d2=32/45,d3=6/9] d0=3 emits[init=2,draft=149,bonus=98,verify=51] timing[backbone=3755.8ms mtp=189.6ms sample=2.8ms cache=62.9ms]
+2026-12-22 14:44:37,190 - omlx.scheduler - INFO - Using boundary cache snapshot for d813b2c3-951a-4d00-9524-50151979fac2: storing 7388/7691 tokens (tail terminal, 1 intermediate snapshots)
+2026-12-22 14:44:37,201 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=1.0ms/31, prefix_cache_lookup=3.5ms/31, prefix_cache_reconstruct=229.7ms/17, store_cache_main_boundary=73.4ms/31, store_cache_main_collect=0.4ms/16, store_cache_main_dispatch=85.1ms/16, store_cache_worker_sync=1.2ms/15
+2026-12-22 14:44:37,203 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 299 tokens in 13.23s (71.4 tok/s), prompt: 7392, finish_reason=stop, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=9.04s, stream_visible_ttft=9.04s
+2026-12-22 14:45:21,615 - omlx.scheduler - INFO - Prefix cache restore for bb18e71c-503f-467d-b05b-39d2b1f0814e: source=paged cached=429 suffix=686 blocks=1 lookup=0.187ms reconstruct=5.331ms promote=True
+2026-12-22 14:45:21,619 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 1115 tokens across 10 caches
+2026-12-22 14:45:21,640 - omlx.scheduler - INFO - Reserved prefill capacity for 1115 tokens across 10 caches (+0.32GB)
+2026-12-22 14:45:22,566 - omlx.scheduler - INFO - SSD prefetch for e20e84b4-92e7-4c81-9df2-1eadf9e792dd started: 7 blocks, 0.27 GB
+2026-12-22 14:45:22,586 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=31 (model has mtp_forward, batch=1, primed=1115)
+2026-12-22 14:45:22,614 - omlx.scheduler - INFO - SSD prefetch for e20e84b4-92e7-4c81-9df2-1eadf9e792dd done: 7/7 blocks, 0.27 GB in 0.0s (5698 MB/s)
+2026-12-22 14:45:22,621 - omlx.scheduler - INFO - Prefix cache restore for e20e84b4-92e7-4c81-9df2-1eadf9e792dd: source=paged cached=12420 suffix=923 blocks=7 lookup=0.643ms reconstruct=6.538ms promote=True
+2026-12-22 14:45:22,626 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 13343 tokens across 10 caches
+2026-12-22 14:45:22,678 - omlx.scheduler - INFO - Reserved prefill capacity for 13343 tokens across 10 caches (+0.24GB)
+2026-12-22 14:45:25,516 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[31] finish=late-join-handoff tokens=32 cycles=18 tok/cycle=1.78 accept=13/22 (59.1%) depth[d1=7/15,d2=6/6,d3=0/1] d0=3 emits[init=2,draft=13,bonus=8,verify=9] timing[backbone=385.5ms mtp=25.4ms sample=0.4ms cache=8.1ms]
+2026-12-22 14:45:26,093 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - Lightning MTP batch activated for 2 sequences
+2026-12-22 14:45:29,745 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[31] finish=stop tokens=151 cycles=79 tok/cycle=1.91 accept=68/87 (78.2%) depth[d1=61/77,d2=5/7,d3=2/3] copy=2/2 in 2 emits[init=2,draft=70,bonus=60,verify=19] timing[backbone=1659.6ms mtp=71.7ms sample=1.6ms cache=21.3ms]
+2026-12-22 14:45:29,990 - omlx.scheduler - INFO - Using boundary cache snapshot for bb18e71c-503f-467d-b05b-39d2b1f0814e: storing 1110/1303 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:45:29,991 - omlx.scheduler - INFO - Cache phase timings: cleanup_finished_sync=1.1ms/32, prefix_cache_lookup=4.4ms/33, prefix_cache_reconstruct=241.5ms/19, store_cache_main_boundary=77.0ms/32, store_cache_main_collect=0.4ms/17, store_cache_main_dispatch=85.2ms/17, store_cache_worker_sync=1.3ms/16
+2026-12-22 14:45:30,103 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 188 tokens in 8.49s (24.9 tok/s), prompt: 1115, finish_reason=stop, max_tokens=32768, request_max_tokens=None
+2026-12-22 14:45:43,336 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[32] finish=stop tokens=1228 cycles=456 tok/cycle=2.69 accept=770/866 (88.9%) depth[d1=393/445,d2=263/298,d3=114/123] d0=11 emits[init=2,draft=770,bonus=360,verify=96] timing[backbone=13735.9ms mtp=885.8ms sample=10.5ms cache=190.4ms]
+2026-12-22 14:45:43,353 - omlx.scheduler - INFO - Using boundary cache snapshot for e20e84b4-92e7-4c81-9df2-1eadf9e792dd: storing 14336/14575 tokens (block aligned, 0 intermediate snapshots)
+2026-12-22 14:45:43,365 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.1ms/33, prefix_cache_lookup=4.4ms/33, prefix_cache_reconstruct=241.5ms/19, store_cache_main_boundary=80.7ms/33, store_cache_main_collect=0.4ms/18, store_cache_main_dispatch=96.9ms/18, store_cache_worker_sync=1.9ms/17
+2026-12-22 14:45:43,378 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 1232 tokens in 21.75s (69.9 tok/s), prompt: 13343, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=4.12s, stream_visible_ttft=4.12s
+2026-12-22 14:45:43,542 - omlx.scheduler - INFO - SSD prefetch for d868739e-e5a4-41e7-aeab-cf0dff94ee75 started: 7 blocks, 0.31 GB
+2026-12-22 14:45:43,594 - omlx.scheduler - INFO - SSD prefetch for d868739e-e5a4-41e7-aeab-cf0dff94ee75 done: 7/7 blocks, 0.31 GB in 0.1s (6122 MB/s)
+2026-12-22 14:45:43,603 - omlx.scheduler - INFO - Prefix cache restore for d868739e-e5a4-41e7-aeab-cf0dff94ee75: source=paged cached=14336 suffix=296 blocks=7 lookup=0.796ms reconstruct=7.449ms promote=True
+2026-12-22 14:45:43,608 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 14632 tokens across 10 caches
+2026-12-22 14:45:43,664 - omlx.scheduler - INFO - Reserved prefill capacity for 14632 tokens across 10 caches (+0.20GB)
+2026-12-22 14:45:44,649 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=33 (model has mtp_forward, batch=1, primed=296)
+2026-12-22 14:45:45,678 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[33] finish=stop tokens=78 cycles=30 tok/cycle=2.60 accept=46/59 (78.0%) depth[d1=21/27,d2=18/20,d3=7/12] d0=3 emits[init=2,draft=46,bonus=17,verify=13] timing[backbone=945.0ms mtp=50.7ms sample=0.9ms cache=13.7ms]
+2026-12-22 14:45:45,694 - omlx.scheduler - INFO - Using boundary cache snapshot for d868739e-e5a4-41e7-aeab-cf0dff94ee75: storing 14628/14709 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:45:45,706 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.1ms/34, prefix_cache_lookup=5.1ms/34, prefix_cache_reconstruct=249.0ms/20, store_cache_main_boundary=84.5ms/34, store_cache_main_collect=0.4ms/19, store_cache_main_dispatch=108.5ms/19, store_cache_worker_sync=1.9ms/18
+2026-12-22 14:45:45,709 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 77 tokens in 2.17s (71.2 tok/s), prompt: 14632, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=1.09s, stream_visible_ttft=1.09s
+2026-12-22 14:45:45,930 - omlx.scheduler - INFO - SSD prefetch for 00d37804-c43d-4bc1-be81-0f6c7d31f35e started: 8 blocks, 0.32 GB
+2026-12-22 14:45:45,981 - omlx.scheduler - INFO - SSD prefetch for 00d37804-c43d-4bc1-be81-0f6c7d31f35e done: 8/8 blocks, 0.32 GB in 0.1s (6278 MB/s)
+2026-12-22 14:45:45,990 - omlx.scheduler - INFO - Prefix cache restore for 00d37804-c43d-4bc1-be81-0f6c7d31f35e: source=paged cached=14628 suffix=215 blocks=8 lookup=0.814ms reconstruct=7.532ms promote=True
+2026-12-22 14:45:45,995 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 14843 tokens across 10 caches
+2026-12-22 14:45:46,049 - omlx.scheduler - INFO - Reserved prefill capacity for 14843 tokens across 10 caches (+0.19GB)
+2026-12-22 14:45:46,772 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=34 (model has mtp_forward, batch=1, primed=215)
+2026-12-22 14:45:49,092 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[34] finish=stop tokens=166 cycles=75 tok/cycle=2.21 accept=89/117 (76.1%) depth[d1=56/72,d2=22/30,d3=11/15] d0=3 emits[init=2,draft=89,bonus=47,verify=28] timing[backbone=2153.0ms mtp=94.5ms sample=2.0ms cache=33.8ms]
+2026-12-22 14:45:49,105 - omlx.scheduler - INFO - Using boundary cache snapshot for 00d37804-c43d-4bc1-be81-0f6c7d31f35e: storing 14839/15008 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:45:49,117 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.2ms/35, prefix_cache_lookup=6.0ms/35, prefix_cache_reconstruct=256.5ms/21, store_cache_main_boundary=88.1ms/35, store_cache_main_collect=0.4ms/20, store_cache_main_dispatch=120.1ms/20, store_cache_worker_sync=2.0ms/19
+2026-12-22 14:45:49,118 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 165 tokens in 3.19s (69.7 tok/s), prompt: 14843, finish_reason=stop, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=0.82s, stream_visible_ttft=0.85s
+2026-12-22 14:45:49,240 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 15407 tokens across 10 caches
+2026-12-22 14:45:52,124 - omlx.scheduler - INFO - Reserved prefill capacity for 15407 tokens across 10 caches (+0.31GB)
+2026-12-22 14:46:12,687 - omlx.engine.vlm - INFO - [vlm_stream_generate] Aborting request 4ae1c0fe-94fe-4865-9b1c-4778e182d968
+2026-12-22 14:46:14,266 - omlx.scheduler - INFO - Prefill interrupted at 10240/15407 tokens: 1 request(s) aborted
+2026-12-22 14:46:14,315 - omlx.scheduler - INFO - Prefix cache restore for a7a4442d-4f9e-4265-93ef-5c119eb6641d: source=paged cached=5061 suffix=4282 blocks=3 lookup=0.435ms reconstruct=16.076ms promote=True
+2026-12-22 14:46:14,319 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 9343 tokens across 10 caches
+2026-12-22 14:46:14,454 - omlx.scheduler - INFO - Reserved prefill capacity for 9343 tokens across 10 caches (+0.40GB)
+2026-12-22 14:46:26,508 - omlx.scheduler - INFO - Prefix cache restore for c4ae70bb-0678-4f9a-b898-e6cb4b56e57e: source=paged cached=429 suffix=565 blocks=1 lookup=0.085ms reconstruct=4.548ms promote=True
+2026-12-22 14:46:26,512 - omlx.scheduler - INFO - SSD prefetch for a8399550-69c8-4546-99dc-065c60c9e25c started: 8 blocks, 0.32 GB
+2026-12-22 14:46:26,533 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 994 tokens across 10 caches
+2026-12-22 14:46:26,553 - omlx.scheduler - INFO - Reserved prefill capacity for 994 tokens across 10 caches (+0.32GB)
+2026-12-22 14:46:27,228 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=35 (model has mtp_forward, batch=1, primed=4282)
+2026-12-22 14:46:27,597 - omlx.scheduler - INFO - SSD prefetch for a8399550-69c8-4546-99dc-065c60c9e25c done: 8/8 blocks, 0.32 GB in 1.1s (302 MB/s)
+2026-12-22 14:46:27,606 - omlx.scheduler - INFO - Prefix cache restore for a8399550-69c8-4546-99dc-065c60c9e25c: source=paged cached=14839 suffix=194 blocks=8 lookup=0.852ms reconstruct=8.514ms promote=True
+2026-12-22 14:46:27,611 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 15033 tokens across 10 caches
+2026-12-22 14:46:27,667 - omlx.scheduler - INFO - Reserved prefill capacity for 15033 tokens across 10 caches (+0.19GB)
+2026-12-22 14:46:28,497 - omlx.scheduler - INFO - Packed prefill forward: rows=2 total=254 chunks=[64, 190] ms=820.6
+2026-12-22 14:46:28,534 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[35] finish=late-join-handoff tokens=31 cycles=12 tok/cycle=2.58 accept=16/16 (100.0%) depth[d1=7/7,d2=6/6,d3=3/3] d0=3 copy=2/14 in 2 emits[init=2,draft=18,bonus=10,verify=1] timing[backbone=330.9ms mtp=20.5ms sample=0.3ms cache=4.1ms]
+2026-12-22 14:46:29,260 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP inactive for 2-row batch: pending prompt work may still merge into this batch
+2026-12-22 14:46:29,529 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - Lightning MTP batch activated for 3 sequences
+2026-12-22 14:46:29,534 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[35] finish=stop tokens=2 cycles=0 tok/cycle=0.00 accept=0/0 (n/a) emits[init=2,draft=0,bonus=0,verify=0] timing[backbone=0.0ms mtp=0.0ms sample=0.0ms cache=0.0ms]
+2026-12-22 14:46:29,582 - omlx.scheduler - INFO - Using boundary cache snapshot for a7a4442d-4f9e-4265-93ef-5c119eb6641d: storing 9339/9383 tokens (tail terminal, 2 intermediate snapshots)
+2026-12-22 14:46:29,583 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.2ms/36, prefix_cache_lookup=8.4ms/39, prefix_cache_reconstruct=285.6ms/24, store_cache_main_boundary=91.5ms/36, store_cache_main_collect=0.5ms/21, store_cache_main_dispatch=120.2ms/21, store_cache_worker_sync=2.3ms/21
+2026-12-22 14:46:29,585 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 40 tokens in 40.31s (13.1 tok/s), prompt: 9343, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=37.26s, stream_visible_ttft=40.31s
+2026-12-22 14:46:29,610 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[36] finish=batch-standard-calibration tokens=2 cycles=0 tok/cycle=0.00 accept=0/0 (n/a) emits[init=2,draft=0,bonus=0,verify=0] timing[backbone=0.0ms mtp=0.0ms sample=0.0ms cache=0.0ms]
+2026-12-22 14:46:29,610 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[37] finish=batch-standard-calibration tokens=2 cycles=0 tok/cycle=0.00 accept=0/0 (n/a) emits[init=2,draft=0,bonus=0,verify=0] timing[backbone=0.0ms mtp=0.0ms sample=0.0ms cache=0.0ms]
+2026-12-22 14:46:29,715 - omlx.scheduler - INFO - Prefix cache restore for 92f6284a-c744-4967-b059-02dcb0572c1c: source=paged cached=9339 suffix=225 blocks=5 lookup=0.472ms reconstruct=8.523ms promote=True
+2026-12-22 14:46:29,717 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 9564 tokens across 10 caches
+2026-12-22 14:46:29,763 - omlx.scheduler - INFO - Reserved prefill capacity for 9564 tokens across 10 caches (+0.31GB)
+2026-12-22 14:46:30,851 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - Lightning MTP batch activated for 3 sequences
+2026-12-22 14:46:34,503 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - Lightning MTP batch parked: rows=3 standard_ms=28.746 cooldown=128
+2026-12-22 14:46:34,503 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[37] finish=batch-parked tokens=85 cycles=37 tok/cycle=2.30 accept=46/59 (78.0%) depth[d1=29/37,d2=11/16,d3=6/6] emits[init=2,draft=46,bonus=24,verify=13] timing[backbone=1082.6ms mtp=89.6ms sample=0.9ms cache=10.8ms]
+2026-12-22 14:46:34,503 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[36] finish=batch-parked tokens=68 cycles=37 tok/cycle=1.84 accept=29/52 (55.8%) depth[d1=21/37,d2=5/11,d3=3/4] emits[init=2,draft=29,bonus=14,verify=23] timing[backbone=1082.4ms mtp=73.0ms sample=0.4ms cache=10.8ms]
+2026-12-22 14:46:34,503 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[38] finish=batch-parked tokens=104 cycles=37 tok/cycle=2.81 accept=35/36 (97.2%) depth[d1=16/17,d2=13/13,d3=6/6] copy=30/33 in 20 emits[init=2,draft=65,bonus=34,verify=3] timing[backbone=1082.4ms mtp=63.4ms sample=0.3ms cache=10.8ms]
+2026-12-22 14:46:35,791 - omlx.scheduler - INFO - Using boundary cache snapshot for c4ae70bb-0678-4f9a-b898-e6cb4b56e57e: storing 989/1129 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:46:35,791 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.2ms/37, prefix_cache_lookup=8.9ms/40, prefix_cache_reconstruct=294.1ms/25, store_cache_main_boundary=95.2ms/37, store_cache_main_collect=0.5ms/22, store_cache_main_dispatch=120.3ms/22, store_cache_worker_sync=2.4ms/22
+2026-12-22 14:46:35,838 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 135 tokens in 23.09s (20.9 tok/s), prompt: 994, finish_reason=stop, max_tokens=32768, request_max_tokens=None
+2026-12-22 14:46:35,952 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - Lightning MTP batch activated for 2 sequences
+2026-12-22 14:46:39,390 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[38] finish=stop tokens=146 cycles=53 tok/cycle=2.75 accept=44/54 (81.5%) depth[d1=23/31,d2=18/19,d3=3/4] copy=47/49 in 22 emits[init=2,draft=91,bonus=42,verify=11] timing[backbone=1502.3ms mtp=220.1ms sample=1.1ms cache=18.8ms]
+2026-12-22 14:46:39,475 - omlx.scheduler - INFO - Using boundary cache snapshot for 92f6284a-c744-4967-b059-02dcb0572c1c: storing 9560/9857 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:46:39,475 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.3ms/38, prefix_cache_lookup=8.9ms/40, prefix_cache_reconstruct=294.1ms/25, store_cache_main_boundary=99.2ms/38, store_cache_main_collect=0.5ms/23, store_cache_main_dispatch=120.5ms/23, store_cache_worker_sync=3.0ms/23
+2026-12-22 14:46:39,480 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP singleton recovery: multirow marker cleared (compact cache)
+2026-12-22 14:46:39,481 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 293 tokens in 9.85s (33.3 tok/s), prompt: 9564, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=1.06s, stream_visible_ttft=9.85s
+2026-12-22 14:46:39,630 - omlx.scheduler - INFO - Prefix cache restore for 2d9159c5-2052-4002-bb83-8f8d5cc26150: source=paged cached=9560 suffix=332 blocks=5 lookup=0.495ms reconstruct=6.053ms promote=True
+2026-12-22 14:46:39,645 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 9892 tokens across 10 caches
+2026-12-22 14:46:39,692 - omlx.scheduler - INFO - Reserved prefill capacity for 9892 tokens across 10 caches (+0.30GB)
+2026-12-22 14:46:41,049 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[36] finish=stop tokens=134 cycles=65 tok/cycle=2.06 accept=64/105 (61.0%) depth[d1=41/61,d2=23/39,d3=0/5] d0=3 copy=3/7 in 1 emits[init=2,draft=67,bonus=23,verify=42] timing[backbone=1859.0ms mtp=116.1ms sample=0.9ms cache=24.7ms]
+2026-12-22 14:46:41,065 - omlx.scheduler - INFO - Using boundary cache snapshot for a8399550-69c8-4546-99dc-065c60c9e25c: storing 15029/15292 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:46:41,079 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.3ms/39, prefix_cache_lookup=9.3ms/41, prefix_cache_reconstruct=300.2ms/26, store_cache_main_boundary=102.6ms/39, store_cache_main_collect=0.5ms/24, store_cache_main_dispatch=134.2ms/24, store_cache_worker_sync=3.1ms/24
+2026-12-22 14:46:41,081 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 259 tokens in 28.18s (21.2 tok/s), prompt: 15033, finish_reason=stop, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=15.95s, stream_visible_ttft=15.95s
+2026-12-22 14:46:41,297 - omlx.scheduler - INFO - Prefix cache restore for 995ce5d9-1af9-472e-a086-59b2243befff: source=paged cached=10240 suffix=5451 blocks=5 lookup=0.603ms reconstruct=6.563ms promote=True
+2026-12-22 14:46:41,321 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=39 (model has mtp_forward, batch=1, primed=332)
+2026-12-22 14:46:41,325 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 15691 tokens across 10 caches
+2026-12-22 14:46:41,367 - omlx.scheduler - INFO - Reserved prefill capacity for 15691 tokens across 10 caches (+0.29GB)
+2026-12-22 14:46:57,054 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[39] finish=stop tokens=165 cycles=89 tok/cycle=1.85 accept=74/119 (62.2%) depth[d1=56/86,d2=18/32,d3=0/1] d0=3 emits[init=2,draft=74,bonus=44,verify=45] timing[backbone=2186.1ms mtp=101.8ms sample=2.1ms cache=43.2ms]
+2026-12-22 14:46:57,066 - omlx.scheduler - INFO - Using boundary cache snapshot for 2d9159c5-2052-4002-bb83-8f8d5cc26150: storing 9888/10056 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:46:57,073 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.3ms/40, prefix_cache_lookup=9.9ms/42, prefix_cache_reconstruct=306.8ms/27, store_cache_main_boundary=106.3ms/40, store_cache_main_collect=0.5ms/25, store_cache_main_dispatch=141.1ms/25, store_cache_worker_sync=3.2ms/25
+2026-12-22 14:46:57,085 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 164 tokens in 17.54s (10.4 tok/s), prompt: 9892, finish_reason=stop, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=1.73s, stream_visible_ttft=1.75s
+2026-12-22 14:47:01,658 - omlx.scheduler - INFO - Prefix cache restore for 2daffcc8-faf4-4432-9fe0-242a07b1bd2f: source=paged cached=6144 suffix=3446 blocks=3 lookup=0.393ms reconstruct=5.634ms promote=True
+2026-12-22 14:47:01,660 - omlx.scheduler - INFO - prefix cache: request 2daffcc8-faf4-4432-9fe0-242a07b1bd2f leaves a stored prompt at token 7442 (reused 6144); its prefill stops there to keep a shared tail
+2026-12-22 14:47:01,664 - omlx.scheduler - INFO - prefix cache: request 0beca391-9c0f-47ae-ad70-5911b2e428ab leaves a stored prompt at token 966 (reused 0); its prefill stops there to keep a shared tail
+2026-12-22 14:47:01,684 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 9590 tokens across 10 caches
+2026-12-22 14:47:01,718 - omlx.scheduler - INFO - Reserved prefill capacity for 9590 tokens across 10 caches (+0.38GB)
+2026-12-22 14:47:02,813 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=40 (model has mtp_forward, batch=1, primed=5451)
+2026-12-22 14:47:02,921 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[40] finish=stop tokens=8 cycles=3 tok/cycle=2.67 accept=3/5 (60.0%) depth[d1=1/3,d2=1/1,d3=1/1] emits[init=2,draft=3,bonus=1,verify=2] timing[backbone=94.4ms mtp=9.5ms sample=0.1ms cache=1.8ms]
+2026-12-22 14:47:02,936 - omlx.scheduler - INFO - Using boundary cache snapshot for 995ce5d9-1af9-472e-a086-59b2243befff: storing 15686/15698 tokens (tail terminal, 2 intermediate snapshots)
+2026-12-22 14:47:02,946 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.4ms/41, prefix_cache_lookup=10.9ms/44, prefix_cache_reconstruct=312.4ms/28, store_cache_main_boundary=110.1ms/41, store_cache_main_collect=0.6ms/26, store_cache_main_dispatch=151.1ms/26, store_cache_worker_sync=3.2ms/26
+2026-12-22 14:47:02,970 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 7 tokens in 21.75s (5.4 tok/s), prompt: 15691, finish_reason=stop, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=20.46s, stream_visible_ttft=20.46s
+2026-12-22 14:47:05,950 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 3637 tokens across 10 caches
+2026-12-22 14:47:09,970 - omlx.scheduler - INFO - Packed prefill forward: rows=2 total=1716 chunks=[750, 966] ms=3988.4
+2026-12-22 14:47:09,993 - omlx.scheduler - INFO - Reserved prefill capacity for 3637 tokens across 10 caches (+0.16GB)
+2026-12-22 14:47:14,883 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=41 (model has mtp_forward, batch=1, primed=3446)
+2026-12-22 14:47:23,760 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[41] finish=late-join-handoff tokens=107 cycles=53 tok/cycle=2.02 accept=53/70 (75.7%) depth[d1=39/50,d2=13/18,d3=1/2] d0=3 emits[init=2,draft=53,bonus=35,verify=17] timing[backbone=1271.5ms mtp=84.0ms sample=1.5ms cache=26.7ms]
+2026-12-22 14:47:24,019 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - Lightning MTP batch activated for 2 sequences
+2026-12-22 14:47:25,341 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[42] finish=stop tokens=70 cycles=24 tok/cycle=2.92 accept=44/47 (93.6%) depth[d1=22/24,d2=16/16,d3=6/7] emits[init=2,draft=44,bonus=21,verify=3] timing[backbone=564.4ms mtp=90.6ms sample=0.3ms cache=8.9ms]
+2026-12-22 14:47:25,390 - omlx.scheduler - INFO - Using boundary cache snapshot for 0beca391-9c0f-47ae-ad70-5911b2e428ab: storing 3633/3711 tokens (tail terminal, 1 intermediate snapshots)
+2026-12-22 14:47:25,394 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.4ms/42, prefix_cache_lookup=10.9ms/44, prefix_cache_reconstruct=312.4ms/28, store_cache_main_boundary=118.1ms/42, store_cache_main_collect=0.6ms/27, store_cache_main_dispatch=151.2ms/27, store_cache_worker_sync=3.3ms/27
+2026-12-22 14:47:25,397 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 74 tokens in 28.16s (49.8 tok/s), prompt: 3637, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=26.67s, stream_visible_ttft=26.67s
+2026-12-22 14:47:25,549 - omlx.scheduler - INFO - Prefix cache restore for cf9cce8f-5e27-4e39-895e-b26303baf0f8: source=paged cached=3633 suffix=5649 blocks=2 lookup=0.294ms reconstruct=5.069ms promote=True
+2026-12-22 14:47:25,551 - omlx.scheduler - INFO - prefix cache: request cf9cce8f-5e27-4e39-895e-b26303baf0f8 re-prefills 5649 of 9282 tokens (reused 3633); closest stored sequence 0beca391-9c0f-47ae-ad70-5911b2e428ab shares the first 3633 of 3633 comparable tokens before diverging
+2026-12-22 14:47:25,555 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 9282 tokens across 10 caches
+2026-12-22 14:47:25,584 - omlx.scheduler - INFO - Reserved prefill capacity for 9282 tokens across 10 caches (+0.43GB)
+2026-12-22 14:47:49,228 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[41] finish=stop tokens=317 cycles=144 tok/cycle=2.20 accept=171/246 (69.5%) depth[d1=102/141,d2=64/97,d3=5/8] d0=3 emits[init=2,draft=171,bonus=69,verify=75] timing[backbone=3947.2ms mtp=213.7ms sample=3.7ms cache=71.8ms]
+2026-12-22 14:47:49,245 - omlx.scheduler - INFO - Using boundary cache snapshot for 2daffcc8-faf4-4432-9fe0-242a07b1bd2f: storing 9586/10019 tokens (tail terminal, 1 intermediate snapshots)
+2026-12-22 14:47:49,256 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.4ms/43, prefix_cache_lookup=11.2ms/45, prefix_cache_reconstruct=317.5ms/29, store_cache_main_boundary=125.0ms/43, store_cache_main_collect=0.6ms/28, store_cache_main_dispatch=158.6ms/28, store_cache_worker_sync=3.4ms/28
+2026-12-22 14:47:49,270 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 429 tokens in 52.07s (12.5 tok/s), prompt: 9590, finish_reason=stop, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=17.66s, stream_visible_ttft=17.66s
+2026-12-22 14:47:49,905 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=43 (model has mtp_forward, batch=1, primed=9282)
+2026-12-22 14:47:51,426 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[43] finish=stop tokens=110 cycles=40 tok/cycle=2.75 accept=59/66 (89.4%) depth[d1=31/35,d2=22/25,d3=6/6] d0=3 copy=9/14 in 2 emits[init=2,draft=68,bonus=31,verify=9] timing[backbone=1267.1ms mtp=213.4ms sample=0.8ms cache=14.9ms]
+2026-12-22 14:47:51,441 - omlx.scheduler - INFO - Using boundary cache snapshot for cf9cce8f-5e27-4e39-895e-b26303baf0f8: storing 9278/9391 tokens (tail terminal, 3 intermediate snapshots)
+2026-12-22 14:47:51,450 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.5ms/44, prefix_cache_lookup=11.2ms/45, prefix_cache_reconstruct=317.5ms/29, store_cache_main_boundary=128.7ms/44, store_cache_main_collect=0.7ms/29, store_cache_main_dispatch=167.8ms/29, store_cache_worker_sync=3.5ms/29
+2026-12-22 14:47:51,452 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 109 tokens in 26.00s (69.4 tok/s), prompt: 9282, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=24.43s, stream_visible_ttft=24.43s
+2026-12-22 14:47:51,594 - omlx.scheduler - INFO - Prefix cache restore for b034312e-4513-4c65-a302-645ad1d0ff41: source=paged cached=9278 suffix=386 blocks=5 lookup=0.458ms reconstruct=6.727ms promote=True
+2026-12-22 14:47:51,598 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 9664 tokens across 10 caches
+2026-12-22 14:47:51,641 - omlx.scheduler - INFO - Reserved prefill capacity for 9664 tokens across 10 caches (+0.31GB)
+2026-12-22 14:47:52,974 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=44 (model has mtp_forward, batch=1, primed=9664)
+2026-12-22 14:47:54,464 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[44] finish=stop tokens=113 cycles=42 tok/cycle=2.69 accept=57/65 (87.7%) depth[d1=31/36,d2=17/19,d3=9/10] d0=3 copy=12/21 in 3 emits[init=2,draft=69,bonus=32,verify=10] timing[backbone=1379.8ms mtp=69.5ms sample=0.8ms cache=15.6ms]
+2026-12-22 14:47:54,475 - omlx.scheduler - INFO - Using boundary cache snapshot for b034312e-4513-4c65-a302-645ad1d0ff41: storing 9660/9776 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:47:54,485 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.6ms/1, boundary_capture_sync=5.8ms/1, boundary_snapshot_save=7.7ms/1, cleanup_finished_sync=1.5ms/45, prefix_cache_lookup=11.6ms/46, prefix_cache_reconstruct=324.2ms/30, store_cache_main_boundary=132.2ms/45, store_cache_main_collect=0.7ms/30, store_cache_main_dispatch=177.1ms/30, store_cache_worker_sync=3.6ms/30
+2026-12-22 14:47:54,486 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 112 tokens in 3.00s (73.0 tok/s), prompt: 9664, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=1.47s, stream_visible_ttft=1.47s
+2026-12-22 14:47:54,577 - omlx.scheduler - INFO - Prefix cache restore for 8ca8c51c-a3ca-4df3-b9a8-5f64549c0166: source=paged cached=9660 suffix=205 blocks=5 lookup=0.525ms reconstruct=7.258ms promote=True
+2026-12-22 14:47:54,582 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 9865 tokens across 10 caches
+2026-12-22 14:47:54,630 - omlx.scheduler - INFO - Reserved prefill capacity for 9865 tokens across 10 caches (+0.30GB)
+2026-12-22 14:47:55,445 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=45 (model has mtp_forward, batch=1, primed=9865)
+2026-12-22 14:48:19,088 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[45] finish=stop tokens=1756 cycles=783 tok/cycle=2.24 accept=923/1113 (82.9%) depth[d1=630/762,d2=206/244,d3=87/107] d0=11 copy=47/70 in 10 emits[init=2,draft=970,bonus=589,verify=195] timing[backbone=21972.9ms mtp=977.8ms sample=15.7ms cache=296.6ms]
+2026-12-22 14:48:19,103 - omlx.scheduler - INFO - Using boundary cache snapshot for 8ca8c51c-a3ca-4df3-b9a8-5f64549c0166: storing 10240/11620 tokens (block aligned, 0 intermediate snapshots)
+2026-12-22 14:48:19,114 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.8ms/2, boundary_capture_sync=7.2ms/2, boundary_snapshot_save=15.1ms/2, cleanup_finished_sync=1.5ms/46, prefix_cache_lookup=12.1ms/47, prefix_cache_reconstruct=331.4ms/31, store_cache_main_boundary=135.7ms/46, store_cache_main_collect=0.7ms/31, store_cache_main_dispatch=187.1ms/31, store_cache_worker_sync=3.7ms/31
+2026-12-22 14:48:19,118 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 1755 tokens in 24.60s (74.1 tok/s), prompt: 9865, finish_reason=tool_calls, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=0.91s, stream_visible_ttft=0.91s
+2026-12-22 14:48:19,183 - omlx.scheduler - INFO - Prefix cache restore for da47473e-81f1-4c10-b479-c375cc8af81b: source=paged cached=10240 suffix=1416 blocks=5 lookup=0.473ms reconstruct=6.138ms promote=True
+2026-12-22 14:48:19,187 - omlx.scheduler - INFO - Reserved QSA indexer capacity for 11656 tokens across 10 caches
+2026-12-22 14:48:19,234 - omlx.scheduler - INFO - Reserved prefill capacity for 11656 tokens across 10 caches (+0.29GB)
+2026-12-22 14:48:23,277 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP path activated for uid=46 (model has mtp_forward, batch=1, primed=1416)
+2026-12-22 14:48:26,454 - omlx.patches.mlx_lm_mtp.batch_generator - INFO - MTP[46] finish=stop tokens=235 cycles=95 tok/cycle=2.47 accept=134/167 (80.2%) depth[d1=68/90,d2=43/50,d3=23/27] d0=3 copy=4/14 in 2 emits[init=2,draft=138,bonus=60,verify=35] timing[backbone=2869.5ms mtp=210.7ms sample=1.9ms cache=38.9ms]
+2026-12-22 14:48:26,469 - omlx.scheduler - INFO - Using boundary cache snapshot for da47473e-81f1-4c10-b479-c375cc8af81b: storing 11652/11890 tokens (tail terminal, 0 intermediate snapshots)
+2026-12-22 14:48:26,479 - omlx.scheduler - INFO - Cache phase timings: boundary_capture_extract=2.8ms/2, boundary_capture_sync=7.2ms/2, boundary_snapshot_save=15.1ms/2, cleanup_finished_sync=1.6ms/47, prefix_cache_lookup=12.6ms/48, prefix_cache_reconstruct=337.6ms/32, store_cache_main_boundary=139.2ms/47, store_cache_main_collect=0.7ms/32, store_cache_main_dispatch=196.7ms/32, store_cache_worker_sync=3.7ms/32
+2026-12-22 14:48:26,480 - omlx.server - INFO - Chat completion: model=Qwen4-35B-A3B-MLX-4bit, 234 tokens in 7.31s (72.6 tok/s), prompt: 11656, finish_reason=stop, max_tokens=32768, request_max_tokens=32768, stream_model_ttft=4.08s, stream_visible_ttft=4.08s
