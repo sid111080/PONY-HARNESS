@@ -7,8 +7,16 @@ import ast
 import json
 import operator
 import os
+import secrets
 import subprocess
+import threading
 from pathlib import Path
+
+# Инструменты записи/исполнения: по умолчанию требуют подтверждения пользователя
+# (Unsloth-style «один раз / всегда / запретить»). Конфиг permissions.confirm
+# переопределяет дефолт полностью; permissions.allow — постоянные разрешения
+# («Всегда»), persistятся в config.json сервером /api/approval.
+DEFAULT_CONFIRM_TOOLS = {"write_file", "edit_file", "run_shell"}
 
 _OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
         ast.Div: operator.truediv, ast.FloorDiv: operator.floordiv,
@@ -51,6 +59,24 @@ class Toolset:
         self.mcp = {}          # full_name -> (client, server_tool_name)
         self.mcp_servers = {}  # server_name -> client
         self._mcp_schemas = {}  # full_name -> OpenAI-схема
+
+    # --- политика доверия: deny > allow > confirm ---
+
+    def _confirm_set(self) -> set:
+        """Явный permissions.confirm переопределяет дефолт (write/execute)."""
+        c = self.permissions.get("confirm")
+        return set(c) if c else set(DEFAULT_CONFIRM_TOOLS)
+
+    def needs_confirmation(self, name: str) -> bool:
+        """Нужно ли подтверждение пользователя перед вызовом инструмента.
+
+        deny — не спрашиваем (вызов и так заблокирован); allow («Всегда»)
+        — не спрашиваем; иначе — по confirm-множеству."""
+        if name in set(self.permissions.get("deny", [])):
+            return False
+        if name in set(self.permissions.get("allow", [])):
+            return False
+        return name in self._confirm_set()
 
     # --- schemas (OpenAI function calling) ---
     def schemas(self) -> list:
@@ -203,10 +229,13 @@ class Toolset:
     # --- dispatch ---
     def dispatch(self, name: str, arguments_json: str) -> str:
         deny = set(self.permissions.get("deny", []))
-        confirm = set(self.permissions.get("confirm", []))
+        allow = set(self.permissions.get("allow", []))
+        confirm = self._confirm_set()
         if name in deny:
             return f"ERROR: инструмент '{name}' запрещён правами (deny)"
-        if name in confirm and self.approver and not self.approver(name, arguments_json):
+        if name in allow:
+            pass  # постоянное разрешение («Всегда») — без подтверждения
+        elif name in confirm and self.approver and not self.approver(name, arguments_json):
             return f"ERROR: пользователь отклонил инструмент '{name}'"
         try:
             args = json.loads(arguments_json) if arguments_json else {}
@@ -222,3 +251,47 @@ class Toolset:
         if fn is None or name.startswith("_") or not callable(fn):
             return f"ERROR: неизвестный инструмент: {name}"
         return str(fn(**args)) if isinstance(args, dict) else str(fn(args))
+
+
+class ApprovalGate:
+    """Общий реестр запросов разрешения (решение в одном потоке, ожидание в другом).
+
+    Веб-чат: SSE-стрим агентской петли регистрирует запрос (request) и ждёт
+    решения (wait), UI решает через POST /api/approval (decide). Toolset об
+    этом ничего не знает: политика — в needs_confirmation, стрим зовёт гейт
+    только для инструментов, которым оно нужно. CLI идёт прежним путём
+    (approver-колбэк в dispatch)."""
+
+    def __init__(self, timeout: float = 300.0):
+        self.timeout = timeout
+        self._pending = {}  # aid -> {"event", "decision", "name", "args"}
+
+    def request(self, name: str, args: str, session: str = None) -> str:
+        aid = secrets.token_hex(6)
+        self._pending[aid] = {"event": threading.Event(), "decision": None,
+                              "name": name, "args": args, "session": session}
+        return aid
+
+    def info(self, aid: str):
+        """Карточка запроса (для POST-эндпоинта): name/args или None."""
+        return self._pending.get(aid)
+
+    def decide(self, aid: str, decision: str) -> bool:
+        """decision: 'once'|'always'|'deny'. True — запрос найден."""
+        p = self._pending.get(aid)
+        if not p:
+            return False
+        p["decision"] = decision
+        p["event"].set()
+        return True
+
+    def wait(self, aid: str) -> str:
+        """Блокируется до решения; 'timeout', если не ответили за timeout."""
+        p = self._pending.get(aid)
+        if p is None:
+            return "deny"
+        got = p["event"].wait(self.timeout)
+        self._pending.pop(aid, None)  # one-shot
+        if not got:
+            return "timeout"
+        return p["decision"] or "timeout"

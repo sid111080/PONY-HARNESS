@@ -9,6 +9,7 @@
   --accent-soft: rgba(76, 157, 255, .13);
   --warn: #f0c674;
   --err: #ff7b72;
+  --ok: #56d364;
 }
 
 * { box-sizing: border-box; }
@@ -178,6 +179,55 @@ main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
   color: var(--text); padding: 10px 12px; font: inherit;
 }
 .composer button { padding: 0 22px; font-size: 17px; }
+.composer .tool-toggle {
+  padding: 0 14px; font-size: 15px; align-self: stretch;
+  border: 1px solid var(--border); border-radius: 10px;
+  background: none; color: var(--dim); cursor: pointer;
+}
+.composer .tool-toggle:hover { color: var(--text); }
+.composer .tool-toggle.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+
+/* агентский режим: карточки инструментов и подтверждения */
+.toolcard {
+  border: 1px solid var(--border); border-radius: 10px;
+  background: var(--panel2); padding: 8px 12px; margin: 6px 0;
+  font-size: 13px; max-width: 85%;
+}
+.toolcard .th { display: flex; align-items: center; gap: 6px; }
+.toolcard .ti { font-size: 14px; }
+.toolcard .tst { margin-left: auto; color: var(--dim); font-size: 12px; white-space: nowrap; }
+.toolcard .tst.ok { color: var(--ok); }
+.toolcard .tst.err { color: var(--err); }
+.toolcard .targs {
+  color: var(--dim); font-size: 12px; font-family: ui-monospace, monospace;
+  white-space: pre-wrap; word-break: break-word; margin-top: 4px;
+  max-height: 120px; overflow-y: auto;
+}
+.toolcard .tout { margin-top: 6px; }
+.toolcard .tout summary { color: var(--dim); font-size: 12px; cursor: pointer; }
+.toolcard .tout pre {
+  background: var(--bg); border-radius: 8px; padding: 8px; margin: 4px 0 0;
+  font-size: 12px; white-space: pre-wrap; word-break: break-word;
+  max-height: 240px; overflow: auto;
+}
+
+/* модалка подтверждения инструмента (агентский режим) */
+.approval-box { max-width: 520px; }
+.approval-body { padding: 2px 0 4px; }
+.approval-name { font-size: 15px; font-weight: 600; margin: 10px 0 6px; }
+.approval-args {
+  background: var(--bg); border: 1px solid var(--border); border-radius: 8px;
+  padding: 10px; margin: 0 0 10px; font-size: 12px;
+  white-space: pre-wrap; word-break: break-word; max-height: 220px; overflow: auto;
+}
+.approval-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 12px; }
+.approval-btns button {
+  border: 1px solid var(--border); background: var(--panel2); color: var(--text);
+  border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer;
+}
+.approval-btns button:hover { background: var(--panel); }
+.approval-btns button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.approval-btns button.danger:hover { border-color: var(--err); color: var(--err); }
 
 /* ================= модалка HF ================= */
 .hidden { display: none !important; }

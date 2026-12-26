@@ -37,6 +37,30 @@ class SessionStore:
         except Exception:
             return None
 
+    def load_meta(self, name):
+        """meta сессии (или None) — например, always_allow («Всегда» per-session)."""
+        p = self._path(name)
+        if not p.exists():
+            return None
+        try:
+            return json.loads(p.read_text()).get("meta") or {}
+        except Exception:
+            return None
+
+    def update_meta(self, name, **fields):
+        """Слить поля в meta сессии, не трогая messages (файл перезаписывается целиком)."""
+        p = self._path(name)
+        try:
+            d = json.loads(p.read_text()) if p.exists() else {}
+        except Exception:
+            d = {}
+        meta = d.get("meta") or {}
+        meta.update(fields)
+        d["meta"] = meta
+        d.setdefault("name", name)
+        d.setdefault("messages", [])
+        p.write_text(json.dumps(d, ensure_ascii=False, indent=1))
+
     def list(self):
         """-> [(name, updated_ts, msg_count, title)], свежие сверху."""
         rows = []

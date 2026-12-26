@@ -118,3 +118,113 @@ class Agent:
         self.messages = [m for m in messages if m.get("role") != "system"]
         result.finish_reason = result.finish_reason or "max_steps"
         return result
+
+    def stream(self, user_message, *, backend=None, model=None, tools=True,
+               temperature=0.0, max_tokens=1024, top_p=None, ctk=None,
+               thinking_budget=None, history=None, gate=None, session=None):
+        """Агентская петля как генератор событий (для SSE веб-чата, фаза 2).
+
+       _yield_-dict-и:
+          {"type": "text"|"reasoning", "text": …}        — потоковые дельты
+          {"type": "tool_call", "id", "name", "arguments"} — модель просит тулз
+          {"type": "approval", "id", "name", "arguments"}  — нужно подтверждение
+          {"type": "tool_result", "id", "name", "ok", "output"}
+          {"type": "done", "result": ChatResult, "messages": […], "steps": n}
+
+        Контракт: append-only; компакция тут сознательно НЕ делается — отдельный
+        этап фазы 2 (rolling context window). gate — ApprovalGate: тулзы с
+        needs_confirmation идут через решение пользователя; «Всегда» персистит
+        вызывающий (POST /api/approval пишет permissions.allow в config), а не петля.
+        """
+        messages = []
+        if self.system:
+            messages.append({"role": "system", "content": self.system})
+        if history is not None:
+            messages.extend(history)
+        messages.append({"role": "user", "content": user_message})
+        schemas = self.toolset.schemas() if (tools and self.toolset) else None
+        b, mid = self.router.resolve(backend=backend, model=model)
+        result = ChatResult()
+        steps = 0
+        for step in range(self.max_steps):
+            steps += 1
+            result = ChatResult()
+            parts = {}
+            it = b.chat(messages, model=mid, tools=schemas, temperature=temperature,
+                        max_tokens=max_tokens, top_p=top_p, stream=True,
+                        chat_template_kwargs=ctk, thinking_budget=thinking_budget)
+            for ch in it:
+                if ch.content:
+                    result.content += ch.content
+                    yield {"type": "text", "text": ch.content}
+                if ch.reasoning:
+                    result.reasoning += ch.reasoning
+                    yield {"type": "reasoning", "text": ch.reasoning}
+                if ch.tool_delta:
+                    d = ch.tool_delta
+                    p = parts.setdefault(d.get("index", 0),
+                                         {"id": "", "name": "", "args": ""})
+                    if d.get("id"):
+                        p["id"] = d["id"]
+                    if d.get("name"):
+                        p["name"] = d["name"]
+                    if d.get("arguments"):
+                        p["args"] += d["arguments"]
+                if ch.finish_reason:
+                    result.finish_reason = ch.finish_reason
+                if ch.usage:
+                    result.usage = ch.usage
+            for i in sorted(parts):
+                p = parts[i]
+                if p["name"]:
+                    result.tool_calls.append(
+                        ToolCall(id=p["id"] or f"call_{i}", name=p["name"],
+                                 arguments=p["args"] or "{}"))
+            if not result.tool_calls:
+                # финальный ответ — в историю (иначе сессия без assistant-сообщения)
+                messages.append({"role": "assistant",
+                                 "content": result.content or ""})
+                break
+            messages.append({
+                "role": "assistant",
+                "content": result.content or "",
+                "tool_calls": [{"id": tc.id, "type": "function",
+                                "function": {"name": tc.name,
+                                             "arguments": tc.arguments}}
+                               for tc in result.tool_calls],
+            })
+            for tc in result.tool_calls:
+                yield {"type": "tool_call", "id": tc.id, "name": tc.name,
+                       "arguments": tc.arguments}
+                reason = None
+                if gate is not None and self.toolset \
+                        and self.toolset.needs_confirmation(tc.name):
+                    aid = gate.request(tc.name, tc.arguments, session=session)
+                    yield {"type": "approval", "id": aid, "name": tc.name,
+                           "arguments": tc.arguments}
+                    decision = gate.wait(aid)
+                    if decision not in ("once", "always"):
+                        reason = {"deny": "пользователь запретил вызов",
+                                  "timeout": "нет ответа вовремя — вызов отменён",
+                                  }.get(decision, decision)
+                if reason:
+                    out = f"ERROR: {reason}"
+                else:
+                    try:
+                        out = self.toolset.dispatch(tc.name, tc.arguments) \
+                            if self.toolset else "ERROR: toolset не подключён"
+                    except Exception as e:  # noqa: BLE001
+                        out = f"ERROR: {type(e).__name__}: {e}"
+                yield {"type": "tool_result", "id": tc.id, "name": tc.name,
+                       "ok": not str(out).startswith("ERROR"),
+                       "output": str(out)[:2000]}
+                messages.append({"role": "tool", "tool_call_id": tc.id,
+                                 "content": str(out)})
+        if steps >= self.max_steps and result.tool_calls:
+            result.finish_reason = result.finish_reason or "max_steps"
+        if not getattr(result, "metrics", None) and getattr(result, "usage", None) \
+                and hasattr(b, "extract_metrics"):
+            result.metrics = b.extract_metrics(result.usage)
+        self.messages = [m for m in messages if m.get("role") != "system"]
+        yield {"type": "done", "result": result, "steps": steps,
+               "messages": self.messages}

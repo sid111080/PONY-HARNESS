@@ -321,6 +321,76 @@ function addError(text) {
   chatEl.scrollTop = chatEl.scrollHeight;
 }
 
+// --- агентский режим (фаза 2): карточки инструментов и подтверждения ---
+let agentMode = localStorage.getItem("pony-agent") === "1";
+const toolCards = new Map();  // approval/tool id -> карточка
+
+function addToolCard(id, name, args) {
+  const div = document.createElement("div");
+  div.className = "toolcard";
+  const head = document.createElement("div");
+  head.className = "th";
+  head.innerHTML = '<span class="ti">🔧</span><b></b><span class="tst">…</span>';
+  head.querySelector("b").textContent = name;
+  const argsEl = document.createElement("div");
+  argsEl.className = "targs";
+  argsEl.textContent = args;
+  div.appendChild(head);
+  div.appendChild(argsEl);
+  chatEl.appendChild(div);
+  chatEl.scrollTop = chatEl.scrollHeight;
+  if (id) toolCards.set(id, div);
+  return div;
+}
+
+// подтверждение — модальное окно (как в Unsloth): «Разрешить один раз / Всегда / Запретить»
+let pendingApproval = null;  // {id, name} — активный запрос подтверждения
+
+function openApprovalModal(id, name, args) {
+  pendingApproval = { id, name };
+  $("approval-name").textContent = name;
+  $("approval-args").textContent = args;
+  $("approval-modal").classList.remove("hidden");
+}
+
+async function decideApproval(decision) {
+  if (!pendingApproval) return;
+  const { id } = pendingApproval;
+  pendingApproval = null;
+  $("approval-modal").classList.add("hidden");
+  await fetch("/api/approval", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id, decision }),
+  }).catch(() => {});
+}
+
+function fillToolResult(id, name, ok, output) {
+  let card = id && toolCards.get(id);
+  if (!card) {
+    const all = chatEl.querySelectorAll(".toolcard");
+    for (let i = all.length - 1; i >= 0; i--) {
+      const b = all[i].querySelector("b");
+      if (b && b.textContent === name) { card = all[i]; break; }
+    }
+  }
+  if (!card) card = addToolCard(null, name, "");
+  const st = card.querySelector(".tst");
+  if (st) {
+    st.textContent = ok ? "✓" : "✗";
+    st.className = "tst " + (ok ? "ok" : "err");
+  }
+  const det = document.createElement("details");
+  det.className = "tout";
+  const sm = document.createElement("summary");
+  sm.textContent = "результат";
+  const pre = document.createElement("pre");
+  pre.textContent = output;
+  det.appendChild(sm);
+  det.appendChild(pre);
+  card.appendChild(det);
+  chatEl.scrollTop = chatEl.scrollHeight;
+}
+
 // --- отправка + SSE-стрим ---
 async function send() {
   const message = inputEl.value.trim();
@@ -339,6 +409,7 @@ async function send() {
     max_tokens: parseInt($("max-tokens").value),
     top_p: parseFloat($("top-p").value),
     session: currentSession,
+    tools: agentMode,
   };
   try {
     const resp = await fetch("/api/chat", {
@@ -371,6 +442,7 @@ async function send() {
         if (ev === "start") {
           modelLabel = (d.model || "").replace("-MLX-4bit", "");
           if (d.auto) modelLabel += " (auto: " + d.auto + ")";
+          if (d.tools) modelLabel += " 🛠";
         } else if (ev === "reasoning") {
           if (!thinkEl) { thinkEl = addThinking(); thinkBody = thinkEl.querySelector(".body"); }
           thinkBody.textContent += d.text;
@@ -383,6 +455,12 @@ async function send() {
           }
           answerEl.textContent += d.text;
           chatEl.scrollTop = chatEl.scrollHeight;
+        } else if (ev === "tool_call") {
+          addToolCard(d.id, d.name, d.arguments);
+        } else if (ev === "approval") {
+          openApprovalModal(d.id, d.name, d.arguments);
+        } else if (ev === "tool_result") {
+          fillToolResult(d.id, d.name, d.ok, d.output);
         } else if (ev === "done") {
           if (answerEl) answerEl.classList.remove("streaming");
           else if (d.finish_reason === "length")
@@ -649,6 +727,19 @@ $("tab-btn-hf").addEventListener("click", () => hfSwitchTab("hf"));
 $("dirs-refresh").addEventListener("click", refreshDirs);
 $("dir-add").addEventListener("click", dirAdd);
 $("new-dir").addEventListener("keydown", (e) => { if (e.key === "Enter") dirAdd(); });
+
+// тумблер агентского режима (🛠 в композере)
+$("agent-toggle").onclick = () => {
+  agentMode = !agentMode;
+  localStorage.setItem("pony-agent", agentMode ? "1" : "0");
+  $("agent-toggle").classList.toggle("on", agentMode);
+};
+$("agent-toggle").classList.toggle("on", agentMode);
+
+// кнопки модалки подтверждения
+$("approval-once").onclick = () => decideApproval("once");
+$("approval-always").onclick = () => decideApproval("always");
+$("approval-deny").onclick = () => decideApproval("deny");
 
 loadParams();
 refreshStatus();

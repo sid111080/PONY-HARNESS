@@ -65,9 +65,28 @@
     <div id="chat"></div>
     <form id="composer" class="composer">
       <textarea id="input" rows="2" placeholder="Сообщение… (Enter — отправить, Shift+Enter — перенос)"></textarea>
+      <button id="agent-toggle" type="button" title="Агентский режим: модель может работать с файлами и shell — опасные действия только с вашего подтверждения">🛠</button>
       <button id="send" type="submit" class="primary">➤</button>
     </form>
   </main>
+</div>
+
+<div id="approval-modal" class="modal hidden">
+  <div class="modal-box approval-box">
+    <div class="modal-head">
+      <b>🔐 Разрешение на вызов инструмента</b>
+    </div>
+    <div class="approval-body">
+      <div id="approval-name" class="approval-name"></div>
+      <pre id="approval-args" class="approval-args"></pre>
+      <div class="hint">Модель хочет вызвать инструмент. «Всегда» — только в рамках этого чата.</div>
+      <div class="approval-btns">
+        <button id="approval-once" class="primary">Разрешить один раз</button>
+        <button id="approval-always">Всегда</button>
+        <button id="approval-deny" class="danger">Запретить</button>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div id="hf-modal" class="modal hidden">

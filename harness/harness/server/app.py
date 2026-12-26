@@ -13,8 +13,11 @@ from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
+from pathlib import Path
 
+from ..agent.loop import Agent
 from ..agent.session import SessionStore
+from ..agent.tools import ApprovalGate, Toolset
 from ..backends.base import BackendError, BackendUnavailable
 from ..config import Config
 from ..doctor import run_doctor
@@ -75,6 +78,14 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             except Exception:
                 pass  # oMLX недоступен — просто не покажем контекст
         return ctx_windows.get(mid) or 0
+
+    # реестр подтверждений инструментов (агентский режим): SSE-стрим ждёт решения,
+    # POST /api/approval его устанавливает
+    approvals = ApprovalGate()
+    # «Всегда» per-session: живые множества (общие для SSE-стрима и POST) —
+    # решение видно следующим needs_confirmation в том же запросе; при рестарте
+    # восстанавливаются из meta сессии (always_allow)
+    session_allows = {}
 
     system_prompt = srv.get("system_prompt") or SYSTEM_PROMPT
     default_model = srv.get("default_model")
@@ -342,6 +353,33 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             return {"ok": True}
         return JSONResponse({"error": "сессия не найдена"}, status_code=404)
 
+    # --- подтверждения инструментов (агентский режим, фаза 2) ---
+
+    @app.post("/api/approval")
+    async def approval(request: Request):
+        body = await request.json()
+        aid = body.get("id") or ""
+        decision = body.get("decision") or ""
+        if decision not in ("once", "always", "deny"):
+            return JSONResponse({"error": "decision: once|always|deny"},
+                                status_code=400)
+        info = approvals.info(aid)
+        if info is None:
+            return JSONResponse({"error": "запрос не найден или истёк"},
+                                status_code=404)
+        if decision == "always":
+            # персистентное разрешение per-session: живое множество + meta сессии
+            sess = info.get("session")
+            if sess:
+                live = session_allows.setdefault(sess, set())
+                live.add(info["name"])
+                try:
+                    sessions.update_meta(sess, always_allow=sorted(live))
+                except Exception:
+                    pass  # персист best effort — живой сет уже обновлён
+        approvals.decide(aid, decision)
+        return {"ok": True}
+
     # --- чат со стримингом (SSE) ---
 
     @app.post("/api/chat")
@@ -357,6 +395,7 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         max_tokens = int(body.get("max_tokens", params.get("max_tokens", 2048)))
         top_p = body.get("top_p", params.get("top_p"))
         session_name = body.get("session") or "web"
+        tools_mode = bool(body.get("tools"))  # агентский режим: тулзы + подтверждения
 
         try:
             ctk = build_ctk(model, level, cfg_caps=cfg_caps)
@@ -376,8 +415,6 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
 
         def gen():
             nonlocal model
-            messages = ([{"role": "system", "content": system_prompt}] if system_prompt else []) \
-                + list(history) + [{"role": "user", "content": message}]
             # auto-route (тумблер в UI → config.json): лёгкие задачи → light-модель
             auto = None
             ar = cfg.auto_route
@@ -392,52 +429,105 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                 yield event("error", {"message": str(e)})
                 return
             yield event("start", {"model": mid, "backend": b.name,
-                                  "reasoning": level, "auto": auto})
+                                  "reasoning": level, "auto": auto,
+                                  "tools": tools_mode})
             answer_parts, think_parts = [], []
             finish = ""
             usage = {}
+            metrics = {}
+            steps = 0
+            new_history = None
             t0 = time.time()
             try:
-                chunks = b.chat(messages, model=mid, temperature=temperature,
-                                max_tokens=max_tokens, top_p=top_p, stream=True,
-                                chat_template_kwargs=ctk, thinking_budget=budget)
-                for ch in chunks:
-                    if ch.reasoning:
-                        think_parts.append(ch.reasoning)
-                        yield event("reasoning", {"text": ch.reasoning})
-                    if ch.content:
-                        answer_parts.append(ch.content)
-                        yield event("token", {"text": ch.content})
-                    if ch.finish_reason:
-                        finish = ch.finish_reason
-                    if ch.usage:
-                        usage = ch.usage
+                if tools_mode:
+                    # Агентский режим (фаза 2): Agent.stream + гейт подтверждений.
+                    # Полный доступ (выбор пользователя: подтверждения вместо
+                    # песочницы): корень — домашняя директория; запись/исполнение
+                    # (write_file/edit_file/run_shell) идут через гейт.
+                    # «Всегда» — per-session: живой сет + восстановление из meta.
+                    live_allow = session_allows.setdefault(session_name, set())
+                    if not live_allow:
+                        try:
+                            meta = sessions.load_meta(session_name) or {}
+                            live_allow.update(meta.get("always_allow") or [])
+                        except Exception:
+                            pass
+                    perms = {**(cfg.data.get("permissions") or {}), "allow": live_allow}
+                    toolset = Toolset(str(Path.home()), permissions=perms)
+                    agent = Agent(router, cfg, toolset=toolset, system=system_prompt)
+                    for sev in agent.stream(message, model=model,
+                                            temperature=temperature,
+                                            max_tokens=max_tokens, top_p=top_p,
+                                            ctk=ctk, thinking_budget=budget,
+                                            history=history, gate=approvals,
+                                            session=session_name):
+                        t = sev["type"]
+                        if t == "text":
+                            answer_parts.append(sev["text"])
+                            yield event("token", {"text": sev["text"]})
+                        elif t == "reasoning":
+                            think_parts.append(sev["text"])
+                            yield event("reasoning", {"text": sev["text"]})
+                        elif t == "tool_call":
+                            yield event("tool_call", {"id": sev["id"], "name": sev["name"],
+                                                      "arguments": sev["arguments"]})
+                        elif t == "approval":
+                            yield event("approval", {"id": sev["id"], "name": sev["name"],
+                                                     "arguments": sev["arguments"]})
+                        elif t == "tool_result":
+                            yield event("tool_result", {"id": sev["id"], "name": sev["name"],
+                                                        "ok": sev["ok"],
+                                                        "output": sev["output"]})
+                        elif t == "done":
+                            finish = sev["result"].finish_reason or ""
+                            usage = sev["result"].usage or {}
+                            metrics = sev["result"].metrics or {}
+                            steps = sev["steps"]
+                            new_history = sev["messages"]
+                else:
+                    messages = ([{"role": "system", "content": system_prompt}] if system_prompt else []) \
+                        + list(history) + [{"role": "user", "content": message}]
+                    chunks = b.chat(messages, model=mid, temperature=temperature,
+                                    max_tokens=max_tokens, top_p=top_p, stream=True,
+                                    chat_template_kwargs=ctk, thinking_budget=budget)
+                    for ch in chunks:
+                        if ch.reasoning:
+                            think_parts.append(ch.reasoning)
+                            yield event("reasoning", {"text": ch.reasoning})
+                        if ch.content:
+                            answer_parts.append(ch.content)
+                            yield event("token", {"text": ch.content})
+                        if ch.finish_reason:
+                            finish = ch.finish_reason
+                        if ch.usage:
+                            usage = ch.usage
+                    metrics = b.extract_metrics(usage) if hasattr(b, "extract_metrics") else {}
+                    # append-only: полная история + новый ответ, сессия перезаписывается атомарно
+                    new_history = list(history) + [
+                        {"role": "user", "content": message},
+                        {"role": "assistant", "content": "".join(answer_parts)},
+                    ]
             except (BackendError, BackendUnavailable) as e:
                 yield event("error", {"message": str(e)})
                 return
             except Exception as e:  # noqa: BLE001 — в SSE всё наружу событием
                 yield event("error", {"message": f"{type(e).__name__}: {e}"})
                 return
-            metrics = b.extract_metrics(usage) if hasattr(b, "extract_metrics") else {}
             # заполнение контекстного окна: prompt (вся история) + completion
             used = (usage.get("prompt_tokens") or 0) + (usage.get("completion_tokens") or 0)
             win = ctx_window(mid)
             if used and win:
                 metrics["ctx_used"] = used
                 metrics["ctx_total"] = win
-            answer = "".join(answer_parts)
-            # append-only: полная история + новый ответ, сессия перезаписывается атомарно
-            new_history = list(history) + [
-                {"role": "user", "content": message},
-                {"role": "assistant", "content": answer},
-            ]
             try:
                 sessions.save(session_name, new_history,
                               meta={"model": mid, "reasoning": level, "updated_iso":
-                                    time.strftime("%Y-%m-%dT%H:%M:%S")})
+                                    time.strftime("%Y-%m-%dT%H:%M:%S"),
+                                    "always_allow": sorted(session_allows.get(session_name, ()))})
             except Exception:
                 pass  # сессия — best effort, чат не роняем
             yield event("done", {"finish_reason": finish, "metrics": metrics,
+                                 "steps": steps,
                                  "elapsed_s": round(time.time() - t0, 2),
                                  "messages": new_history})
 

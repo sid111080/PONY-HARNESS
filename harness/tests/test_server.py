@@ -30,6 +30,8 @@ class FakeBackend(Backend):
         self.think = ""
         self.fail = None
         self.route_reply = "HEAVY"   # ответ на промпт классификатора auto-route
+        self.tool_calls = None   # [{"name", "arguments"}] — запрос инструментов на шаге 1
+        self.step = 0
 
     def _is_classifier(self, messages):
         try:
@@ -53,6 +55,17 @@ class FakeBackend(Backend):
             raise BackendUnavailable(self.fail)
         if self._is_classifier(messages):
             return ChatResult(content=self.route_reply, finish_reason="stop")
+        if self.tool_calls and self.step == 0 and tools:
+            # агентский тест: шаг 1 — модель запрашивает инструменты (tool_delta)
+            self.step += 1
+            def tool_gen():
+                yield StreamChunk(content="Сейчас выполню. ")
+                for i, tc in enumerate(self.tool_calls):
+                    yield StreamChunk(tool_delta={"index": i, "id": f"call_{i}",
+                                                  "name": tc["name"],
+                                                  "arguments": tc["arguments"]})
+                yield StreamChunk(finish_reason="tool_calls")
+            return tool_gen()
         if not stream:
             return ChatResult(content=self.reply, finish_reason="stop")
         def gen():
@@ -499,3 +512,172 @@ def test_model_dirs_proxy(env, monkeypatch):
     # пустой список → 400 (oMLX не оставит без каталогов)
     r = client.post("/api/model-dirs", json={"model_dirs": []})
     assert r.status_code == 400
+
+
+# --- агентский режим (фаза 2): политика доверия, ApprovalGate, Agent.stream ---
+
+def test_toolset_confirm_policy_defaults(tmp_path):
+    from harness.agent.tools import Toolset
+    ts = Toolset(str(tmp_path))
+    # запись/исполнение — подтверждение по умолчанию (Unsloth-style)
+    assert ts.needs_confirmation("write_file")
+    assert ts.needs_confirmation("edit_file")
+    assert ts.needs_confirmation("run_shell")
+    # read-only — автоматом
+    assert not ts.needs_confirmation("read_file")
+    assert not ts.needs_confirmation("list_dir")
+    assert not ts.needs_confirmation("search")
+    assert not ts.needs_confirmation("calculator")
+
+
+def test_toolset_confirm_policy_overrides(tmp_path):
+    from harness.agent.tools import Toolset
+    ts = Toolset(str(tmp_path))
+    # permissions.allow («Всегда» per-session) — без подтверждения
+    ts.permissions = {"allow": ["run_shell"]}
+    assert not ts.needs_confirmation("run_shell")
+    assert ts.needs_confirmation("write_file")  # остальные — по-прежнему дефолт
+    # явный permissions.confirm в конфиге переопределяет дефолт целиком
+    ts.permissions = {"confirm": ["read_file"]}
+    assert ts.needs_confirmation("read_file")
+    assert not ts.needs_confirmation("run_shell")
+    # deny > confirm: запрещённый не спрашиваем (вызов и так заблокирован)
+    ts.permissions = {"deny": ["run_shell"], "confirm": ["run_shell"]}
+    assert not ts.needs_confirmation("run_shell")
+
+
+def test_dispatch_allow_skips_approver(tmp_path):
+    from harness.agent.tools import Toolset
+    ts = Toolset(str(tmp_path), permissions={"confirm": ["calculator"],
+                                             "allow": ["calculator"]})
+    asked = []
+    ts.approver = lambda n, a: asked.append(n) or False
+    out = ts.dispatch("calculator", '{"expression": "6*7"}')
+    assert "42" in out
+    assert not asked  # allow важнее confirm
+
+
+def test_approval_gate_roundtrip():
+    import threading
+    from harness.agent.tools import ApprovalGate
+    g = ApprovalGate(timeout=2)
+    aid = g.request("run_shell", '{"command":"ls"}', session="chat-1")
+    info = g.info(aid)
+    assert info["name"] == "run_shell" and info["session"] == "chat-1"
+    result = {}
+    t = threading.Timer(0.05, lambda: result.update(d=g.decide(aid, "once")))
+    t.start()
+    assert g.wait(aid) == "once"
+    assert result.get("d") is True
+    assert g.wait(aid) == "deny"   # one-shot: запрос удалён после wait
+    assert g.info(aid) is None
+
+
+def test_approval_gate_timeout():
+    from harness.agent.tools import ApprovalGate
+    g = ApprovalGate(timeout=0.1)
+    aid = g.request("write_file", "{}")
+    assert g.wait(aid) == "timeout"
+
+
+def test_session_meta_roundtrip(tmp_path):
+    from harness.agent.session import SessionStore
+    ss = SessionStore(str(tmp_path))
+    ss.save("s1", [{"role": "user", "content": "hi"}], meta={"model": "M"})
+    assert ss.load_meta("s1") == {"model": "M"}
+    ss.update_meta("s1", always_allow=["run_shell"])
+    meta = ss.load_meta("s1")
+    assert meta["model"] == "M" and meta["always_allow"] == ["run_shell"]
+    # messages не тронуты
+    assert ss.load("s1") == [{"role": "user", "content": "hi"}]
+    assert ss.load_meta("nope") is None
+
+
+def test_agent_stream_tool_flow(tmp_path):
+    """calculator (подтверждение не нужен): tool_call → tool_result → финальный текст."""
+    from harness.agent.loop import Agent
+    from harness.agent.tools import Toolset
+    fb = FakeBackend()
+    fb.tool_calls = [{"name": "calculator", "arguments": '{"expression": "6*7"}'}]
+    fb.reply = "Ответ: 42."
+    ts = Toolset(str(tmp_path))
+    agent = Agent(FakeRouter(fb), None, toolset=ts, system=None)
+    events = list(agent.stream("посчитай", history=[], gate=None))
+    types = [e["type"] for e in events]
+    assert types.count("tool_call") == 1 and types.count("tool_result") == 1
+    tr = next(e for e in events if e["type"] == "tool_result")
+    assert tr["ok"] and "42" in tr["output"]
+    assert not any(e["type"] == "approval" for e in events)  # read-only — автоматом
+    done = events[-1]
+    assert done["type"] == "done" and "42" in done["result"].content
+    roles = [m["role"] for m in done["messages"]]
+    assert roles == ["user", "assistant", "tool", "assistant"]
+
+
+def _approval_scenario(tmp_path, decision, subdir):
+    """write_file (confirm по умолчанию): решение через ApprovalGate в другом потоке."""
+    import threading
+    import time
+    from harness.agent.loop import Agent
+    from harness.agent.tools import ApprovalGate, Toolset
+    root = tmp_path / subdir
+    fb = FakeBackend()
+    fb.tool_calls = [{"name": "write_file",
+                      "arguments": '{"path": "t.txt", "content": "привет"}'}]
+    fb.reply = "Готово."
+    ts = Toolset(str(root))
+    gate = ApprovalGate(timeout=5)
+    agent = Agent(FakeRouter(fb), None, toolset=ts, system=None)
+
+    def watcher(dec):
+        for _ in range(300):
+            if gate._pending:
+                aid = next(iter(gate._pending))
+                gate.decide(aid, dec)
+                return
+            time.sleep(0.01)
+
+    threading.Thread(target=watcher, args=(decision,), daemon=True).start()
+    events = list(agent.stream("напиши файл", history=[], gate=gate, session="s1"))
+    ap = next(e for e in events if e["type"] == "approval")
+    assert ap["name"] == "write_file"
+    tr = next(e for e in events if e["type"] == "tool_result")
+    if decision == "once":
+        assert tr["ok"], tr["output"]
+        assert (root / "t.txt").exists()
+    else:
+        assert not tr["ok"] and "запретил" in tr["output"]
+        assert not (root / "t.txt").exists()
+    done = events[-1]
+    assert any(m["role"] == "tool" for m in done["messages"])
+
+
+def test_agent_stream_approval_once(tmp_path):
+    _approval_scenario(tmp_path, "once", "once")
+
+
+def test_agent_stream_approval_deny(tmp_path):
+    _approval_scenario(tmp_path, "deny", "deny")
+
+
+def test_approval_endpoint_validation(env):
+    client, fb, cfg = env
+    r = client.post("/api/approval", json={"id": "nope", "decision": "once"})
+    assert r.status_code == 404
+    r = client.post("/api/approval", json={"id": "x", "decision": "maybe"})
+    assert r.status_code == 400
+
+
+def test_chat_tools_mode_smoke(env):
+    """tools=true: событие start содержит tools, сессия сохранена (без вызовов тулзов)."""
+    client, fb, cfg = env
+    with client.stream("POST", "/api/chat",
+                       json={"message": "привет", "model": "Fake-7B", "tools": True,
+                             "session": "agent1"}) as r:
+        body = r.read().decode()
+    assert "event: start" in body and '"tools": true' in body
+    assert "event: done" in body
+    saved = json.loads((Path(cfg.data["server"]["sessions_dir"]) / "agent1.json").read_text())
+    roles = [m["role"] for m in saved["messages"]]
+    assert roles == ["user", "assistant"]
+    assert "always_allow" in saved["meta"]  # per-session разрешения в meta
