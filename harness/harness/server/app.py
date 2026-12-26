@@ -59,6 +59,18 @@ SYSTEM_PROMPT = (
     "Отвечай по-русски, если пользователь не попросил иначе. Кратко и по делу."
 )
 
+# Агентский режим: модель должна ЗНАТЬ про инструменты и вызывать их, а не
+# narrate. Без этой инструкции слабая модель писала «я посмотрю» и стоп
+# (поймано 26.12 в живом тесте: steps=1, ни одного tool_call).
+AGENT_SYSTEM_PROMPT = SYSTEM_PROMPT + (
+    " У тебя есть инструменты: list_dir (каталог), read_file (файл), write_file, "
+    "edit_file, search (поиск), run_shell (команды), calculator. "
+    "Чтобы посмотреть содержимое каталога — сразу вызови list_dir; "
+    "чтобы прочитать файл — read_file. "
+    "НИКОГДА не пиши команды текстом и не проси пользователя выполнить их сам — "
+    "вызывай нужный инструмент сразу. Действуй, а не рассказывай."
+)
+
 
 def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
     cfg = cfg or Config.load()
@@ -428,7 +440,10 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             # auto-route (тумблер в UI → config.json): лёгкие задачи → light-модель
             auto = None
             ar = cfg.auto_route
-            if ar.get("enabled") and ar.get("light_model"):
+            # Агентский режим не понижаем до light: лёгкие модели ненадёжны с
+            # тулзами (озвучивают намерение вместо вызова). resolve(model=None)
+            # → default_model бэкенда (Qwen4-35B-A3B).
+            if ar.get("enabled") and ar.get("light_model") and not tools_mode:
                 verdict, _meta = route_classify(router, message, cfg)
                 auto = verdict
                 if verdict == "light":
@@ -470,7 +485,8 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                             pass
                     perms = {**(cfg.data.get("permissions") or {}), "allow": live_allow}
                     toolset = Toolset(pwd.getpwuid(os.getuid()).pw_dir, permissions=perms)
-                    agent = Agent(router, cfg, toolset=toolset, system=system_prompt)
+                    agent = Agent(router, cfg, toolset=toolset,
+                                  system=AGENT_SYSTEM_PROMPT)
                     for sev in agent.stream(message, model=model,
                                             temperature=temperature,
                                             max_tokens=max_tokens, top_p=top_p,
