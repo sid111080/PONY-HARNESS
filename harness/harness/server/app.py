@@ -19,7 +19,7 @@ if not logger.handlers:  # uvicorn не роутит app-логгеры — св
     logger.addHandler(_h)
 logger.setLevel(logging.INFO)
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, UploadFile, File
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 import os
@@ -146,6 +146,30 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         Path(__file__).resolve().parents[2] / "screenshots")
     Path(shots_dir).mkdir(parents=True, exist_ok=True)
     app.mount("/screenshots", StaticFiles(directory=shots_dir), name="screenshots")
+
+    # --- загрузка изображений от пользователя (вложения в чат) ---
+
+    @app.post("/api/upload")
+    async def upload_image(file: UploadFile = File(...)):
+        """Приём изображения: сохранение в shots_dir,返回 путь для чата."""
+        if not file.content_type or not file.content_type.startswith("image/"):
+            return JSONResponse({"error": "только изображения"}, status_code=400)
+        name = file.filename or "upload.png"
+        name = "".join(c if c.isalnum() or c in ".-_" else "_" for c in Path(name).name)
+        if not name.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp")):
+            name += ".png"
+        out = Path(shots_dir) / name
+        # избегаем коллизий: добавляем timestamp если файл уже есть
+        if out.exists():
+            stem = out.stem
+            suffix = out.suffix
+            out = Path(shots_dir) / f"{stem}_{int(time.time())}{suffix}"
+        try:
+            content = await file.read()
+            out.write_bytes(content)
+        except Exception as e:
+            return JSONResponse({"error": f"не удалось сохранить: {e}"}, status_code=500)
+        return {"ok": True, "name": out.name, "path": str(out)}
 
     # --- страницы и статус ---
 
@@ -430,7 +454,8 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
     async def chat(request: Request):
         body = await request.json()
         message = (body.get("message") or "").strip()
-        if not message:
+        images = body.get("images") or []  # пользовательские вложения: [{name, path}]
+        if not message and not images:
             return JSONResponse({"error": "пустое сообщение"}, status_code=400)
         history = body.get("history") or []
         model = body.get("model") or default_model
@@ -481,6 +506,10 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             yield event("start", {"model": mid, "backend": b.name,
                                   "reasoning": level, "auto": auto,
                                   "tools": tools_mode})
+            # пользовательские вложения: эхо-событие image для отображения в чате
+            for img in images:
+                yield event("image", {"name": img.get("name", ""), "path": img.get("path", ""),
+                                       "user": True})  # user=True — отличаем от скриншотов агента
             answer_parts, think_parts = [], []
             finish = ""
             usage = {}
@@ -550,8 +579,15 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                             steps = sev["steps"]
                             new_history = sev["messages"]
                 else:
+                    # пользовательское сообщение с вложениями: content = [text, image_path, ...]
+                    user_content = []
+                    if message:
+                        user_content.append({"type": "text", "text": message})
+                    for img in images:
+                        user_content.append({"type": "image_path", "path": img.get("path", "")})
+                    user_msg = {"role": "user", "content": user_content if len(user_content) > 1 else message}
                     messages = ([{"role": "system", "content": system_prompt}] if system_prompt else []) \
-                        + list(history) + [{"role": "user", "content": message}]
+                        + list(history) + [user_msg]
                     chunks = b.chat(messages, model=mid, temperature=temperature,
                                     max_tokens=max_tokens, top_p=top_p, stream=True,
                                     chat_template_kwargs=ctk, thinking_budget=budget)
@@ -571,8 +607,9 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                             usage = ch.usage
                     metrics = b.extract_metrics(usage) if hasattr(b, "extract_metrics") else {}
                     # append-only: полная история + новый ответ, сессия перезаписывается атомарно
+                    # user_msg уже содержит вложения (image_path) — сохраняем как есть
                     new_history = list(history) + [
-                        {"role": "user", "content": message},
+                        user_msg,
                         {"role": "assistant", "content": "".join(answer_parts)},
                     ]
             except (BackendError, BackendUnavailable) as e:

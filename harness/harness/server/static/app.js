@@ -1,7 +1,9 @@
 // PONY HARNESS UI: vanilla JS + fetch-stream для SSE. Без сборки и зависимостей.
 const $ = (id) => document.getElementById(id);
 const chatEl = $("chat"), inputEl = $("input"), sendBtn = $("send"),
-      statsBar = $("statsbar");
+      statsBar = $("statsbar"), attachBtn = $("attach-btn"), fileInput = $("file-input"),
+      attachmentsEl = $("attachments");
+let pendingAttachments = [];  // [{name, path, file}] — готово к отправке
 let currentSession = "web-" + new Date().toISOString().slice(0, 10);
 let history = [];   // append-only история текущего чата
 let busy = false;
@@ -472,10 +474,81 @@ function fillToolResult(id, name, ok, output) {
   chatEl.scrollTop = chatEl.scrollHeight;
 }
 
+// --- вложения: загрузка + превью ---
+async function uploadAttachment(file) {
+  const fd = new FormData();
+  fd.append("file", file);
+  try {
+    const r = await fetch("/api/upload", { method: "POST", body: fd });
+    if (!r.ok) {
+      const e = await r.json().catch(() => ({}));
+      addError("ошибка загрузки: " + (e.error || r.status));
+      return null;
+    }
+    return await r.json();  // {ok, name, path}
+  } catch (e) {
+    addError("ошибка загрузки: " + e);
+    return null;
+  }
+}
+
+function renderAttachments() {
+  attachmentsEl.innerHTML = "";
+  pendingAttachments.forEach((att, i) => {
+    const div = document.createElement("div");
+    div.className = "attachment-item";
+    const img = document.createElement("img");
+    img.src = "/screenshots/" + encodeURIComponent(att.name);
+    div.appendChild(img);
+    const btn = document.createElement("button");
+    btn.className = "remove";
+    btn.textContent = "×";
+    btn.title = "Убрать";
+    btn.onclick = () => {
+      pendingAttachments.splice(i, 1);
+      renderAttachments();
+    };
+    div.appendChild(btn);
+    attachmentsEl.appendChild(div);
+  });
+}
+
+async function handleFiles(files) {
+  for (const file of files) {
+    if (!file.type.startsWith("image/")) continue;
+    const res = await uploadAttachment(file);
+    if (res) {
+      pendingAttachments.push({ name: res.name, path: res.path, file });
+    }
+  }
+  renderAttachments();
+}
+
+attachBtn.onclick = () => fileInput.click();
+fileInput.onchange = (e) => {
+  handleFiles(Array.from(e.target.files));
+  e.target.value = "";  // сброс для повторного выбора того же файла
+};
+
+// drag-drop на composer
+const composerEl = $("composer");
+composerEl.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  composerEl.style.outline = "2px dashed var(--accent)";
+});
+composerEl.addEventListener("dragleave", () => {
+  composerEl.style.outline = "";
+});
+composerEl.addEventListener("drop", (e) => {
+  e.preventDefault();
+  composerEl.style.outline = "";
+  if (e.dataTransfer.files.length) handleFiles(Array.from(e.dataTransfer.files));
+});
+
 // --- отправка + SSE-стрим ---
 async function send() {
   const message = inputEl.value.trim();
-  if (!message || busy) return;
+  if ((!message && !pendingAttachments.length) || busy) return;
   busy = true;
   // кнопка отправки превращается в ■ (стоп): клик — остановка генерации/действий
   sendBtn.classList.add("stop");
@@ -488,6 +561,7 @@ async function send() {
   let modelLabel = "";
   const payload = {
     message, history,
+    images: pendingAttachments.map(a => ({ name: a.name, path: a.path })),
     model: $("auto-route").checked ? null : $("model").value,
     reasoning: $("reasoning").value,
     temperature: parseFloat($("temperature").value),
@@ -550,7 +624,8 @@ async function send() {
         } else if (ev === "tool_result") {
           fillToolResult(d.id, d.name, d.ok, d.output);
         } else if (ev === "image") {
-          addImageCard(d.name, d.path);
+          // user=True — вложение пользователя (эхо), иначе — скриншот агента
+          if (!d.user) addImageCard(d.name, d.path);
         } else if (ev === "done") {
           if (answerEl) answerEl.classList.remove("streaming");
           else if (d.finish_reason === "length")
@@ -592,6 +667,9 @@ async function send() {
     sendBtn.disabled = false;
     inputEl.focus();
     chatEl.scrollTop = chatEl.scrollHeight;
+    // очищаем вложения после успешной отправки
+    pendingAttachments = [];
+    renderAttachments();
   }
 }
 
