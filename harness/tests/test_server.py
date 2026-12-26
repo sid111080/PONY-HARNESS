@@ -827,6 +827,88 @@ def test_chat_with_attachments(env):
     assert any("что в документе?" in t for t in texts)
 
 
+def test_parse_text_tool_calls():
+    """Парсер псевдовызовов: точный формат из живого кейса (пробелы внутри <>)."""
+    from harness.agent.loop import parse_text_tool_calls
+    text = ("< tool_call>\n< function=list_dir>\n< parameter=path>\n"
+            "/Users/alexander/GTA\n< /parameter>\n< /function>\n< /tool_call>")
+    out = parse_text_tool_calls(text)
+    assert out == [("list_dir", '{"path": "/Users/alexander/GTA"}')]
+    # несколько вызовов; числовой параметр → json.loads, выражение → строка
+    text2 = ("<tool_call><function=calculator><parameter=expression>17*23</parameter></function>"
+             "<tool_call><function=read_file><parameter=path>a.txt</parameter><parameter=limit>10</parameter>"
+             "</function></tool_call>")
+    out2 = parse_text_tool_calls(text2)
+    assert out2[0] == ("calculator", '{"expression": "17*23"}')
+    assert out2[1] == ("read_file", '{"path": "a.txt", "limit": 10}')
+    # обычный текст — не псевдовызов
+    assert parse_text_tool_calls("просто ответ модели") == []
+    assert parse_text_tool_calls("") == []
+
+
+def test_history_sanitized_without_tools(env):
+    """tools=false → модель НЕ видит tool_calls/tool-сообщения из истории.
+
+    Корень бага 26.12: после агентского хода клиент шлёт полную d.messages
+    (app.js:678); в неагентском режиме модель видела тулз-механику и имитировала
+    вызовы текстом («< tool_call>< function=list_dir>…» вместо ответа)."""
+    client, fb, cfg = env
+    history = [
+        {"role": "user", "content": "глянь каталог"},
+        {"role": "assistant", "content": "", "tool_calls": [
+            {"id": "c1", "type": "function",
+             "function": {"name": "list_dir", "arguments": '{"path": "/x"}'}}]},
+        {"role": "tool", "tool_call_id": "c1", "content": "file1.txt"},
+        {"role": "assistant", "content": "там файл"},
+    ]
+    client.post("/api/chat", json={"message": "а теперь ответь", "model": "Fake-7B",
+                                   "reasoning": "off", "history": history})
+    msgs = fb.calls[-1]["messages"]
+    roles = [m["role"] for m in msgs]
+    assert "tool" not in roles                          # tool-сообщения вычищены
+    assert not any(m.get("tool_calls") for m in msgs)   # assistant без tool_calls
+    # обычные сообщения сохранены (текстовая часть ассистента осталась)
+    assert any(m.get("content") == "там файл" for m in msgs)
+
+
+def test_agent_rescues_text_tool_call(tmp_path):
+    """Агентский режим: псевдовызов текстом → парсится, исполняется, петля продолжается."""
+    from harness.agent.loop import Agent
+    from harness.agent.tools import Toolset
+    calls = {"n": 0}
+
+    class PseudoFB(Backend):
+        type_name = "pseudo"
+
+        def __init__(self):
+            super().__init__({"base_url": "http://fake"})
+            self.fail = None  # FakeRouter.resolve читает этот атрибут
+
+        def chat(self, messages, *, stream=False, **kw):
+            calls["n"] += 1
+            if calls["n"] == 1:
+                text = ("< tool_call>\n< function=list_dir>\n< parameter=path>\n"
+                        + str(tmp_path) + "\n< /parameter>\n< /function>\n< /tool_call>")
+            else:
+                text = "Каталог посмотрел, там пусто."
+            if stream:  # петля Agent.stream итерирует поток StreamChunk
+                return [StreamChunk(content=text, finish_reason="stop")]
+            return ChatResult(content=text, finish_reason="stop")
+
+    ts = Toolset(str(tmp_path))
+    agent = Agent(FakeRouter(PseudoFB()), None, toolset=ts, system=None)
+    events = list(agent.stream("гляни", history=[], gate=None))
+    types = [e["type"] for e in events]
+    assert "tool_call" in types and "tool_result" in types
+    res = next(e for e in events if e["type"] == "tool_result")
+    assert res["ok"] and res["name"] == "list_dir"
+    assert events[-1]["result"].content.startswith("Каталог посмотрел")
+    # псевдовызов ушёл в историю как assistant c tool_calls (структура как у нативных)
+    asst = [m for m in events[-1]["messages"]
+            if m.get("role") == "assistant" and m.get("tool_calls")]
+    assert asst and asst[0]["tool_calls"][0]["function"]["name"] == "list_dir"
+
+
 def test_screenshot_tool_screen(tmp_path, monkeypatch):
     from harness.agent.tools import Toolset
     ts = Toolset(str(tmp_path), shots_dir=str(tmp_path / "shots"))

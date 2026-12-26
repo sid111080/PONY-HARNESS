@@ -1,6 +1,42 @@
 """Слой 1: агентный цикл. Не знает ничего о реализации бэкендов — только contract из base.py."""
+import json
+import re
+
 from ..backends.base import ChatResult, ToolCall
 from .compress import compress
+
+
+# --- псевдовызовы тулзов текстом (страховка агентской петли) ---
+# Модели (особенно с «загрязнённой» историей нативных tool_calls) иногда пишут
+# вызовы ТЕКСТОМ вместо нативных: «< tool_call>< function=list_dir>< parameter=path>…».
+# Нативная петля считает такой ответ финальным текстом — и обрывается.
+# Парсим Known-формат → исполняем как обычные вызовы.
+_TOOL_BLOCK_RE = re.compile(r"<\s*tool_call\s*>(.*?)<\s*/\s*tool_call\s*>", re.DOTALL)
+_FUNC_RE = re.compile(
+    r"<\s*function\s*=\s*[\"']?([\w.\-]+)[\"']?\s*>(.*?)<\s*/\s*function\s*>", re.DOTALL)
+_PARAM_RE = re.compile(
+    r"<\s*parameter\s*=\s*[\"']?([\w.\-]+)[\"']?\s*>(.*?)<\s*/\s*parameter\s*>", re.DOTALL)
+
+
+def parse_text_tool_calls(text: str):
+    """[(name, args_json)] из текстовых псевдовызовов; [] если не найдено.
+
+    Значения параметров: пробуем json.loads (числа/bool/объекты), иначе строка.
+    Пробелы внутри <> допускаются («< tool_call>», «< /parameter>») — так писала
+    Qwen4 в живом кейсе 26.12 (сессия web-2026-12-26-1727, запрос про /Users/alexander/GTA)."""
+    out = []
+    for block in _TOOL_BLOCK_RE.findall(text or ""):
+        for fm in _FUNC_RE.finditer(block):
+            name, body = fm.group(1), fm.group(2)
+            args = {}
+            for pm in _PARAM_RE.finditer(body):
+                key, val = pm.group(1), pm.group(2).strip()
+                try:
+                    args[key] = json.loads(val)
+                except (ValueError, TypeError):
+                    args[key] = val
+            out.append((name, json.dumps(args, ensure_ascii=False)))
+    return out
 
 
 def consume_stream(chunks, on_chunk=None) -> ChatResult:
@@ -40,7 +76,7 @@ class Agent:
                  summarizer=None):
         self.router = router
         a = (cfg.agent if cfg else {}) or {}
-        self.max_steps = max_steps or a.get("max_steps", 8)
+        self.max_steps = max_steps or a.get("max_steps", 16)
         self.system = system
         self.toolset = toolset
         # Этап 4: компрессия контекста + история диалога
@@ -181,10 +217,19 @@ class Agent:
                         ToolCall(id=p["id"] or f"call_{i}", name=p["name"],
                                  arguments=p["args"] or "{}"))
             if not result.tool_calls:
-                # финальный ответ — в историю (иначе сессия без assistant-сообщения)
-                messages.append({"role": "assistant",
-                                 "content": result.content or ""})
-                break
+                # страховка: псевдовызовы тулзов текстом → исполняем как нативные
+                # (иначе петля обрывается на XML-блоке; см. parse_text_tool_calls)
+                pseudo = parse_text_tool_calls(result.content or "") \
+                    if (tools and self.toolset) else []
+                if pseudo:
+                    result.tool_calls = [
+                        ToolCall(id=f"text_{i}", name=name, arguments=args)
+                        for i, (name, args) in enumerate(pseudo)]
+                else:
+                    # финальный ответ — в историю (иначе сессия без assistant-сообщения)
+                    messages.append({"role": "assistant",
+                                     "content": result.content or ""})
+                    break
             messages.append({
                 "role": "assistant",
                 "content": result.content or "",
@@ -237,8 +282,28 @@ class Agent:
                             {"type": "image_path", "path": shot["path"]},
                         ],
                     })
+        # Лимит шагов исчерпан, а модель ещё зовёт тулзы — не обрываем на пустоте:
+        # один финальный вызов БЕЗ тулзов, чтобы модель дала текстовый вывод по
+        # собранной информации (живой кейс 26.12: 10 шагов list_dir/read_file на
+        # Flutter-проекте /Users/alexander/GTA → finish=tool_calls, ответ пустой).
         if steps >= self.max_steps and result.tool_calls:
-            result.finish_reason = result.finish_reason or "max_steps"
+            synth = list(messages) + [{
+                "role": "user",
+                "content": "[Лимит действий исчерпан. Больше инструментов не вызывай — "
+                           "дай итоговый ответ на основе уже собранной информации.]"}]
+            try:
+                fin = b.chat(synth, model=mid, tools=None, temperature=temperature,
+                             max_tokens=max_tokens, top_p=top_p, stream=False,
+                             chat_template_kwargs=ctk)
+                if fin.content:
+                    result.content = fin.content
+                    yield {"type": "text", "text": fin.content}
+                if getattr(fin, "usage", None):
+                    result.usage = fin.usage
+                messages.append({"role": "assistant", "content": fin.content or ""})
+            except Exception:  # noqa: BLE001 — сбой синтеза не должен ронять done
+                pass
+            result.finish_reason = "max_steps"
         if not getattr(result, "metrics", None) and getattr(result, "usage", None) \
                 and hasattr(b, "extract_metrics"):
             result.metrics = b.extract_metrics(result.usage)

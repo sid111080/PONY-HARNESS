@@ -61,7 +61,11 @@ SYSTEM_PROMPT = (
     "При анализе изображений опирайся ТОЛЬКО на то, что реально видно на картинке: "
     "не переноси на неё детали из истории переписки (предыдущие скриншоты и их "
     "описания) — это типичная ошибка VLM (confabulation). Нечитаемый текст — так "
-    "и отметь, не угадывай его по контексту."
+    "и отметь, не угадывай его по контексту. "
+    "Если инструменты недоступны в текущем режиме — НИКОГДА не имитируй их вызовы "
+    "текстом (< tool_call>, function=…, tool_calls JSON и т.п.) и НЕ начинай "
+    "«давай посмотрю / сейчас проанализирую» — это действие недоступно. "
+    "Сразу либо ответь по имеющимся данным, либо попроси включить агентский режим (🛠)."
 )
 
 # Агентский режим: модель должна ЗНАТЬ про инструменты и вызывать их, а не
@@ -502,6 +506,22 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         top_p = body.get("top_p", params.get("top_p"))
         session_name = body.get("session") or "web"
         tools_mode = bool(body.get("tools"))  # агентский режим: тулзы + подтверждения
+        if not tools_mode:
+            # Тулзов нет — не показываем модели тулз-механику из истории: assistant
+            # c tool_calls и tool-сообщения провоцируют имитацию вызовов текстом
+            # (живой кейс 26.12: в истории сессии 46 tool_calls, запрос tools=False
+            # → 35B написал «< tool_call>< function=list_dir>…» текстом вместо ответа).
+            # Корень: после агентского хода клиент шлёт полную d.messages (app.js:678).
+            clean = []
+            for m in history:
+                if m.get("role") == "tool":
+                    continue
+                if m.get("role") == "assistant" and m.get("tool_calls"):
+                    if m.get("content"):  # текстовая часть (если была) — оставляем
+                        clean.append({"role": "assistant", "content": m["content"]})
+                    continue
+                clean.append(m)
+            history = clean
 
         try:
             ctk = build_ctk(model, level, cfg_caps=cfg_caps)
