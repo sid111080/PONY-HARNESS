@@ -11,6 +11,23 @@ let abortCtrl = null;  // abort текущего стрима (кнопка ■)
 let modelsData = { models: [], default: null, levels: [] };
 let saveTimer = null;
 
+// --- тема (светлая/тёмная): тумблер в шапке, выбор хранится в localStorage ---
+(function themeToggle(){
+  const root = document.documentElement;
+  const btnDark = $("theme-dark"), btnLight = $("theme-light");
+  function setTheme(t){
+    root.setAttribute("data-theme", t);
+    if (btnDark) btnDark.classList.toggle("active", t === "dark");
+    if (btnLight) btnLight.classList.toggle("active", t === "light");
+    try { localStorage.setItem("pony-theme", t); } catch(e){}
+  }
+  if (btnDark) btnDark.addEventListener("click", () => setTheme("dark"));
+  if (btnLight) btnLight.addEventListener("click", () => setTheme("light"));
+  let saved = null;
+  try { saved = localStorage.getItem("pony-theme"); } catch(e){}
+  if (saved === "light" || saved === "dark") setTheme(saved);
+})();
+
 // --- статус ---
 async function refreshStatus() {
   const el = $("status");

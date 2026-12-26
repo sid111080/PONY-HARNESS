@@ -7,9 +7,27 @@
   --dim: #8C99B8;
   --accent: #4C9DFF;
   --accent-soft: rgba(76, 157, 255, .13);
+  --accent-ring: rgba(76, 157, 255, .5);
+  --on-accent: #0A0E17;
   --warn: #f0c674;
   --err: #ff7b72;
   --ok: #56d364;
+}
+/* Светлая тема: переключается html[data-theme] (тумблер в шапке). Тёмная = :root (по умолчанию). */
+html[data-theme="light"]{
+  --bg: #f5f6f8;
+  --panel: #ffffff;
+  --panel2: #eef1f5;
+  --border: rgba(20,30,45,0.12);
+  --text: #2b313a;
+  --dim: #6b7280;
+  --accent: #3d7ebf;
+  --accent-soft: rgba(61,126,191,0.12);
+  --accent-ring: rgba(61,126,191,0.55);
+  --on-accent: #ffffff;
+  --warn: #9a6700;
+  --err: #cf222e;
+  --ok: #1a7f37;
 }
 
 * { box-sizing: border-box; }
@@ -34,6 +52,23 @@ header h1 { font-size: 17px; margin: 0; letter-spacing: .04em; font-weight: 700;
 .status { margin-left: auto; color: var(--dim); font-size: 13px; }
 .status.ok { color: var(--accent); }
 .status.err { color: var(--err); }
+
+/* переключатель темы: капсула с иконками луны/солнца (правый верхний угол шапки) */
+.theme-toggle{
+  display:inline-flex; align-items:center; gap:2px; padding:3px; flex:none;
+  border:1px solid var(--border); border-radius:999px; background:var(--panel2);
+}
+.theme-toggle button{
+  width:34px; height:30px; display:inline-flex; align-items:center; justify-content:center;
+  border:none; border-radius:999px; background:transparent; color:var(--dim); cursor:pointer;
+  transition:background .15s ease,color .15s ease,box-shadow .15s ease;
+}
+.theme-toggle button:hover{ color:var(--text); background:rgba(127,127,127,0.14); }
+.theme-toggle button.active{
+  color:var(--accent); background:var(--accent-soft);
+  box-shadow:0 0 0 1.5px var(--accent-ring) inset;
+}
+.theme-toggle svg{ width:16px; height:16px; fill:currentColor; }
 
 /* ================= сайдбар: компактно, всё влезает без прокрутки ================= */
 aside {
@@ -64,7 +99,7 @@ select:focus, input:focus, textarea:focus { outline: none; border-color: var(--a
 button { cursor: pointer; transition: background .15s, border-color .15s; }
 button:hover { border-color: var(--accent); }
 button:disabled { opacity: .5; cursor: wait; }
-button.primary { background: var(--accent); border-color: var(--accent); color: #0A0E17; font-weight: 600; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); font-weight: 600; }
 button.primary:hover { filter: brightness(1.1); }
 
 /* чекбокс auto-route (стиль макета) */

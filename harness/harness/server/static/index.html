@@ -1,17 +1,25 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PONY HARNESS</title>
 <link rel="icon" type="image/jpeg" href="/static/ico.jpeg">
-<link rel="stylesheet" href="/static/style.css?v=20261226a">
+<link rel="stylesheet" href="/static/style.css?v=20261227a">
 </head>
 <body>
 <header>
   <img src="/static/ico.jpeg" alt="PONY" class="logo">
   <h1>PONY HARNESS</h1>
   <span id="status" class="status">проверка сервера…</span>
+  <div class="theme-toggle" role="group" aria-label="Переключатель темы">
+    <button id="theme-dark" class="active" title="Тёмная тема" aria-label="Тёмная тема">
+      <svg viewBox="0 0 24 24"><path d="M20.7 14.4A8.6 8.6 0 0 1 9.6 3.3 8.6 8.6 0 1 0 20.7 14.4Z"/></svg>
+    </button>
+    <button id="theme-light" title="Светлая тема" aria-label="Светлая тема">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><g stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M18.7 5.3l-1.6 1.6M6.9 17.1l-1.6 1.6"/></g></svg>
+    </button>
+  </div>
 </header>
 
 <div class="layout">
@@ -127,6 +135,6 @@
   </div>
 </div>
 
-<script src="/static/app.js?v=20261226a"></script>
+<script src="/static/app.js?v=20261227a"></script>
 </body>
 </html>

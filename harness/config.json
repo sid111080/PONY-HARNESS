@@ -43,7 +43,7 @@
     "context_budget_tokens": 24000,
     "compress_keep_recent": 6,
     "sessions_dir": "/Users/alexander/my_hurness/sessions",
-    "compress_threshold_frac": 0.8,
+    "compress_threshold_frac": 0.25,
     "summarizer_model": "Qwen3.5-2B-MLX-4bit"
   },
   "server": {
