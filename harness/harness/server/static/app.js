@@ -280,10 +280,14 @@ function renderHistory() {
   chatEl.innerHTML = "";
   for (const m of history) {
     if (Array.isArray(m.content)) {
-      // user-сообщение с картинкой (скриншот агента): части text + image_path
+      // вложения в сообщении: текст документа (📄/📊/📑-часть) — сворачиваемым чипом,
+      // картинка — карточкой; обычный текст — пузырём
       for (const p of m.content) {
-        if (p.type === "text") addBubble(m.role, p.text);
-        else if (p.type === "image_path")
+        if (p.type === "text") {
+          if (/^[\uD83D\uDCC4\uD83D\uDCCA\uD83D\uDCC5]/.test(p.text || ""))
+            addDocPart(p.text, (p.text || "").split("\n")[0].slice(0, 50));
+          else addBubble(m.role, p.text);
+        } else if (p.type === "image_path")
           addImageCard((p.path || "").split("/").pop(), p.path,
                        m.role === "user" ? "📎 вложение" : "🖼 скриншот");
       }
@@ -494,14 +498,12 @@ async function uploadAttachment(file) {
   }
 }
 
+const DOC_ICONS = { pdf: "📄", xlsx: "📊", pptx: "📑", docx: "📄", text: "📃" };
+
 function renderAttachments() {
   attachmentsEl.innerHTML = "";
   pendingAttachments.forEach((att, i) => {
     const div = document.createElement("div");
-    div.className = "attachment-item";
-    const img = document.createElement("img");
-    img.src = "/screenshots/" + encodeURIComponent(att.name);
-    div.appendChild(img);
     const btn = document.createElement("button");
     btn.className = "remove";
     btn.textContent = "×";
@@ -510,6 +512,22 @@ function renderAttachments() {
       pendingAttachments.splice(i, 1);
       renderAttachments();
     };
+    if (att.kind === "image") {
+      div.className = "attachment-item";
+      const img = document.createElement("img");
+      img.src = "/screenshots/" + encodeURIComponent(att.name);
+      div.appendChild(img);
+    } else {
+      div.className = "attachment-item doc";
+      const icon = document.createElement("div");
+      icon.className = "docicon";
+      icon.textContent = DOC_ICONS[att.kind] || "📎";
+      const nm = document.createElement("div");
+      nm.className = "docname";
+      nm.textContent = att.name;
+      div.appendChild(icon);
+      div.appendChild(nm);
+    }
     div.appendChild(btn);
     attachmentsEl.appendChild(div);
   });
@@ -517,13 +535,28 @@ function renderAttachments() {
 
 async function handleFiles(files) {
   for (const file of files) {
-    if (!file.type.startsWith("image/")) continue;
     const res = await uploadAttachment(file);
     if (res) {
-      pendingAttachments.push({ name: res.name, path: res.path, file });
+      pendingAttachments.push({ name: res.name, kind: res.kind, parts: res.parts || [] });
     }
   }
   renderAttachments();
+}
+
+// сворачиваемый чип документа в чате (содержимое не раздувает ленту)
+function addDocPart(text, label) {
+  const det = document.createElement("details");
+  det.className = "think docpart";
+  const sum = document.createElement("summary");
+  const first = (text || "").split("\n")[0].slice(0, 70);
+  sum.textContent = (label ? label + " · " : "") + first + " · " + (text || "").length + " симв.";
+  const body = document.createElement("div");
+  body.className = "body";
+  body.textContent = text;
+  det.appendChild(sum);
+  det.appendChild(body);
+  chatEl.appendChild(det);
+  chatEl.scrollTop = chatEl.scrollHeight;
 }
 
 attachBtn.onclick = () => fileInput.click();
@@ -558,12 +591,21 @@ async function send() {
   sendBtn.title = "Остановить";
   abortCtrl = new AbortController();
   inputEl.value = "";
-  if (message) addBubble("user", message);  // пустой текст + картинка — без пустого пузыря
+  if (message) addBubble("user", message);  // пустой текст + вложение — без пустого пузыря
+  // вложения рендерим сразу в чате: картинки — карточкой, документы — чипом
+  for (const att of pendingAttachments) {
+    for (const p of (att.parts || [])) {
+      if (p.type === "image_path")
+        addImageCard((p.path || "").split("/").pop(), p.path, "📎 вложение");
+      else if (p.type === "text")
+        addDocPart(p.text, (p.text || "").split("\n")[0].slice(0, 50));
+    }
+  }
   let thinkEl = null, thinkBody = null, answerEl = null;
   let modelLabel = "";
   const payload = {
     message, history,
-    images: pendingAttachments.map(a => ({ name: a.name, path: a.path })),
+    attachments: pendingAttachments.map(a => ({ name: a.name, kind: a.kind, parts: a.parts })),
     model: $("auto-route").checked ? null : $("model").value,
     reasoning: $("reasoning").value,
     temperature: parseFloat($("temperature").value),
@@ -626,9 +668,8 @@ async function send() {
         } else if (ev === "tool_result") {
           fillToolResult(d.id, d.name, d.ok, d.output);
         } else if (ev === "image") {
-          // user=True — вложение пользователя (эхо), иначе — скриншот агента;
-          // рендерим оба — картинка остаётся в чате после отправки/ответа
-          addImageCard(d.name, d.path, d.user ? "📎 вложение" : "🖼 скриншот агента");
+          // скриншот агента (пользовательские вложения рисуются локально при отправке)
+          addImageCard(d.name, d.path, "🖼 скриншот агента");
         } else if (ev === "done") {
           if (answerEl) answerEl.classList.remove("streaming");
           else if (d.finish_reason === "length")

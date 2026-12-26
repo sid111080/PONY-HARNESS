@@ -50,7 +50,8 @@ class FakeBackend(Backend):
              thinking_budget=None, **kwargs):
         self.calls.append({"model": model, "temperature": temperature,
                            "max_tokens": max_tokens, "top_p": top_p, "stream": stream,
-                           "ctk": chat_template_kwargs, "budget": thinking_budget})
+                           "ctk": chat_template_kwargs, "budget": thinking_budget,
+                           "messages": messages})
         if self.fail:
             raise BackendUnavailable(self.fail)
         if self._is_classifier(messages):
@@ -689,6 +690,141 @@ def test_cancel_endpoint(env):
     assert r.status_code == 200 and r.json()["ok"] is True
     r = client.post("/api/cancel", json={})  # session по умолчанию «web» — не падаем
     assert r.status_code == 200
+
+
+# --- вложения: извлечение документов + upload + chat ---
+
+def _app_with_shots(tmp_path, fb=None):
+    """App с изолированным screenshots_dir (иначе upload писал бы в project-каталог)."""
+    fb = fb or FakeBackend()
+    cfg_data = {
+        "backends": {"fake": {"type": "fake", "base_url": "http://fake",
+                              "default_model": "Fake-7B"}},
+        "router": {"default": "fake", "models": {"Fake-7B": "fake"}},
+        "agent": {"sessions_dir": str(tmp_path / "sessions")},
+        "server": {"sessions_dir": str(tmp_path / "web-sessions"),
+                   "screenshots_dir": str(tmp_path / "shots")},
+    }
+    app = create_app(Config(cfg_data), router=FakeRouter(fb), omlx_ctl=FakeCtl())
+    return TestClient(app), fb
+
+
+def test_extract_text_file(tmp_path):
+    from harness.server.extract import extract_text
+    p = tmp_path / "a.txt"
+    p.write_text("привет\nвторая строка", encoding="utf-8")
+    assert "вторая строка" in extract_text(p)
+
+
+def test_extract_xlsx(tmp_path):
+    from harness.server.extract import extract_xlsx
+    import openpyxl
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Данные"
+    ws.append(["name", "value"])
+    ws.append(["poney", 42])
+    path = tmp_path / "t.xlsx"
+    wb.save(path)
+    out = extract_xlsx(path)
+    assert "Данные" in out and "poney" in out and "42" in out
+
+
+def test_extract_docx(tmp_path):
+    from harness.server.extract import extract_docx
+    import docx
+    d = docx.Document()
+    d.add_paragraph("Отчёт по пони")
+    t = d.add_table(rows=1, cols=2)
+    t.rows[0].cells[0].text = "колонка"
+    path = tmp_path / "t.docx"
+    d.save(path)
+    out = extract_docx(path)
+    assert "Отчёт по пони" in out and "колонка" in out
+
+
+def test_extract_pptx(tmp_path):
+    from harness.server.extract import extract_pptx
+    from pptx import Presentation
+    prs = Presentation()
+    slide = prs.slides.add_slide(prs.slide_layouts[5])
+    slide.shapes.title.text = "Слайд о пони"
+    path = tmp_path / "t.pptx"
+    prs.save(path)
+    assert "Слайд о пони" in extract_pptx(path)
+
+
+def test_extract_pdf_text_and_scan(tmp_path):
+    from harness.server.extract import extract_pdf
+    import fitz
+    # текстовый PDF → текст, без картинок
+    doc = fitz.open()
+    page = doc.new_page()
+    # ASCII: insert_text с base14-шрифтом не рисует кириллицу (артефакт синтетики,
+    # реальные PDF с внедрёнными шрифтами — в порядке)
+    page.insert_text((72, 72), "Text document with sufficient content for extraction test")
+    p1 = tmp_path / "t.pdf"
+    doc.save(p1)
+    doc.close()
+    text, imgs = extract_pdf(p1, tmp_path)
+    assert "Text document" in text and imgs == []
+    # скан (только графика) → рендер страниц в PNG
+    doc = fitz.open()
+    page = doc.new_page()
+    page.draw_rect(fitz.Rect(50, 50, 300, 300), color=(1, 0, 0), fill=(1, 0, 0))
+    p2 = tmp_path / "scan.pdf"
+    doc.save(p2)
+    doc.close()
+    note, imgs2 = extract_pdf(p2, tmp_path)
+    assert "Скан" in note and len(imgs2) == 1
+    assert Path(imgs2[0]).exists() and Path(imgs2[0]).stat().st_size > 0
+
+
+def test_upload_endpoint_formats(tmp_path):
+    client, _ = _app_with_shots(tmp_path)
+    import io
+    # txt → text-часть с emoji-меткой
+    r = client.post("/api/upload", files={"file": ("notes.txt", "содержимое".encode(), "text/plain")})
+    assert r.status_code == 200
+    j = r.json()
+    assert j["kind"] == "text" and j["parts"][0]["text"].startswith("📄 notes.txt")
+    assert "содержимое" in j["parts"][0]["text"]
+    # xlsx → text-часть
+    import openpyxl
+    wb = openpyxl.Workbook()
+    wb.active.append(["a", 1])
+    buf = io.BytesIO()
+    wb.save(buf)
+    r = client.post("/api/upload", files={"file": ("t.xlsx", buf.getvalue(), "application/octet-stream")})
+    assert r.status_code == 200 and r.json()["kind"] == "xlsx"
+    assert "a" in r.json()["parts"][0]["text"]
+    # картинка → image_path-часть (файл сохранён)
+    r = client.post("/api/upload", files={"file": ("img.png", b"\x89PNG" + b"x" * 16, "image/png")})
+    assert r.status_code == 200 and r.json()["kind"] == "image"
+    part = r.json()["parts"][0]
+    assert part["type"] == "image_path" and Path(part["path"]).exists()
+    # неподдерживаемый формат → 400 с понятным сообщением
+    r = client.post("/api/upload", files={"file": ("archive.zip", b"PK", "application/zip")})
+    assert r.status_code == 400 and "не поддерживается" in r.json()["error"]
+
+
+def test_chat_with_attachments(env):
+    """Вложения попадают в user-сообщение как контент-части (text + текст сообщения)."""
+    client, fb, _cfg = env
+    client.post("/api/chat", json={
+        "message": "что в документе?",
+        "attachments": [
+            {"name": "doc.txt", "kind": "text",
+             "parts": [{"type": "text", "text": "📄 doc.txt:\nсекрет пони"}]},
+        ],
+        "session": "att1",
+    })
+    call = fb.calls[-1]
+    user = [m for m in call["messages"] if m["role"] == "user"][-1]
+    assert isinstance(user["content"], list)  # сообщение + документ = части
+    texts = [p["text"] for p in user["content"] if p["type"] == "text"]
+    assert any("секрет пони" in t for t in texts)
+    assert any("что в документе?" in t for t in texts)
 
 
 def test_screenshot_tool_screen(tmp_path, monkeypatch):

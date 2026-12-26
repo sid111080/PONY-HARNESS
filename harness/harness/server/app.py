@@ -151,29 +151,58 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
     Path(shots_dir).mkdir(parents=True, exist_ok=True)
     app.mount("/screenshots", StaticFiles(directory=shots_dir), name="screenshots")
 
-    # --- загрузка изображений от пользователя (вложения в чат) ---
+    # --- вложения в чат: изображения + документы (текст/xlsx/pdf/pptx/docx) ---
+
+    def _unique_path(dirpath, name):
+        out = Path(dirpath) / name
+        if out.exists():
+            out = Path(dirpath) / f"{Path(name).stem}_{int(time.time())}{Path(name).suffix}"
+        return out
 
     @app.post("/api/upload")
-    async def upload_image(file: UploadFile = File(...)):
-        """Приём изображения: сохранение в shots_dir,返回 путь для чата."""
-        if not file.content_type or not file.content_type.startswith("image/"):
-            return JSONResponse({"error": "только изображения"}, status_code=400)
-        name = file.filename or "upload.png"
+    async def upload_attachment(file: UploadFile = File(...)):
+        """Приём вложения. Возвращает {name, kind, parts}:
+        parts — готовые контент-части для сообщения модели:
+        image → image_path; текст/таблицы/док → text; скан-PDF → image_path страниц."""
+        from . import extract as ex
+        name = file.filename or "upload"
         name = "".join(c if c.isalnum() or c in ".-_" else "_" for c in Path(name).name)
-        if not name.lower().endswith((".png", ".jpg", ".jpeg", ".gif", ".webp")):
-            name += ".png"
-        out = Path(shots_dir) / name
-        # избегаем коллизий: добавляем timestamp если файл уже есть
-        if out.exists():
-            stem = out.stem
-            suffix = out.suffix
-            out = Path(shots_dir) / f"{stem}_{int(time.time())}{suffix}"
+        kind = ex.kind_for(name)
+        if not kind:
+            return JSONResponse(
+                {"error": f"формат не поддерживается: {name}. "
+                          "Поддерживаются: изображения, txt/md/csv/код, xlsx, pdf, pptx, docx"},
+                status_code=400)
+        content = await file.read()
+        if len(content) > 50 * 1024 * 1024:
+            return JSONResponse({"error": "файл больше 50 МБ"}, status_code=413)
+        src = _unique_path(shots_dir, name)
         try:
-            content = await file.read()
-            out.write_bytes(content)
-        except Exception as e:
+            src.write_bytes(content)
+        except OSError as e:
             return JSONResponse({"error": f"не удалось сохранить: {e}"}, status_code=500)
-        return {"ok": True, "name": out.name, "path": str(out)}
+        try:
+            if kind == "image":
+                parts = [{"type": "image_path", "path": str(src)}]
+            elif kind == "text":
+                parts = [{"type": "text", "text": f"📄 {name}:\n" + ex.extract_text(src)}]
+            elif kind == "xlsx":
+                parts = [{"type": "text", "text": f"📊 {name}:\n" + ex.extract_xlsx(src)}]
+            elif kind == "docx":
+                parts = [{"type": "text", "text": f"📄 {name}:\n" + ex.extract_docx(src)}]
+            elif kind == "pptx":
+                parts = [{"type": "text", "text": f"📑 {name}:\n" + ex.extract_pptx(src)}]
+            elif kind == "pdf":
+                text, imgs = ex.extract_pdf(src, Path(shots_dir), prefix=f"{src.stem}_")
+                parts = ([{"type": "text", "text": f"📄 {name}:\n" + text}] if text else []) \
+                    + [{"type": "image_path", "path": p} for p in imgs]
+            else:  # noqa: unreachable — kind_for уже отфильтровал
+                return JSONResponse({"error": "неизвестный формат"}, status_code=400)
+        except Exception as e:  # noqa: BLE001 — битый файл/формат — не роняем сервер
+            return JSONResponse(
+                {"error": f"не удалось разобрать {name}: {type(e).__name__}: {e}"},
+                status_code=422)
+        return {"ok": True, "name": src.name, "kind": kind, "parts": parts}
 
     # --- страницы и статус ---
 
@@ -458,8 +487,12 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
     async def chat(request: Request):
         body = await request.json()
         message = (body.get("message") or "").strip()
-        images = body.get("images") or []  # пользовательские вложения: [{name, path}]
-        if not message and not images:
+        # вложения: [{name, kind, parts}] (новый API) + shim для старого images[]
+        attachments = body.get("attachments") or [
+            {"name": i.get("name", ""), "kind": "image",
+             "parts": [{"type": "image_path", "path": i.get("path", "")}]}
+            for i in (body.get("images") or []) if i.get("path")]
+        if not message and not attachments:
             return JSONResponse({"error": "пустое сообщение"}, status_code=400)
         history = body.get("history") or []
         model = body.get("model") or default_model
@@ -510,10 +543,6 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             yield event("start", {"model": mid, "backend": b.name,
                                   "reasoning": level, "auto": auto,
                                   "tools": tools_mode})
-            # пользовательские вложения: эхо-событие image для отображения в чате
-            for img in images:
-                yield event("image", {"name": img.get("name", ""), "path": img.get("path", ""),
-                                       "user": True})  # user=True — отличаем от скриншотов агента
             answer_parts, think_parts = [], []
             finish = ""
             usage = {}
@@ -583,13 +612,22 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                             steps = sev["steps"]
                             new_history = sev["messages"]
                 else:
-                    # пользовательское сообщение с вложениями: content = [text, image_path, ...]
+                    # пользовательское сообщение с вложениями: части text + image_path
                     user_content = []
                     if message:
                         user_content.append({"type": "text", "text": message})
-                    for img in images:
-                        user_content.append({"type": "image_path", "path": img.get("path", "")})
-                    user_msg = {"role": "user", "content": user_content if len(user_content) > 1 else message}
+                    for att in attachments:
+                        for p in (att.get("parts") or []):
+                            if p.get("type") == "image_path" and p.get("path"):
+                                user_content.append({"type": "image_path", "path": p["path"]})
+                            elif p.get("type") == "text":
+                                user_content.append({"type": "text", "text": p["text"]})
+                    if not user_content:
+                        user_msg = {"role": "user", "content": message}
+                    elif len(user_content) == 1 and user_content[0]["type"] == "text":
+                        user_msg = {"role": "user", "content": user_content[0]["text"]}
+                    else:
+                        user_msg = {"role": "user", "content": user_content}
                     messages = ([{"role": "system", "content": system_prompt}] if system_prompt else []) \
                         + list(history) + [user_msg]
                     chunks = b.chat(messages, model=mid, temperature=temperature,
