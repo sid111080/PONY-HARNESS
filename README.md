@@ -131,6 +131,5 @@ MIT (планируется).
 
 
 ## Внешний вид интерфейса
-<p align="center">
-  <img src="ph.PNG" alt="PONY HARNESS MAIN MENU" width="640">
-</p>
+
+![Preview](ph.png)

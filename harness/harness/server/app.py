@@ -575,6 +575,20 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             cancel_ev.clear()
             cancelled = False
             try:
+                # пользовательское сообщение с вложениями: части text + image_path.
+                # Строится ДО ветки tools_mode — агентский режим раньше передавал
+                # только text (agent.stream(message, ...)), отбрасывая attachments:
+                # документ «не доходил» до модели (живой кейс: GigaScope.pdf → «не вижу вложения»).
+                user_content = []
+                if message:
+                    user_content.append({"type": "text", "text": message})
+                for att in attachments:
+                    for p in (att.get("parts") or []):
+                        if p.get("type") == "image_path" and p.get("path"):
+                            user_content.append({"type": "image_path", "path": p["path"]})
+                        elif p.get("type") == "text":
+                            user_content.append({"type": "text", "text": p["text"]})
+
                 if tools_mode:
                     # Агентский режим (фаза 2): Agent.stream + гейт подтверждений.
                     # Полный доступ (выбор пользователя: подтверждения вместо
@@ -596,7 +610,12 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                                       permissions=perms, shots_dir=shots_dir)
                     agent = Agent(router, cfg, toolset=toolset,
                                   system=AGENT_SYSTEM_PROMPT)
-                    for sev in agent.stream(message, model=model,
+                    # user_content (текст + вложения) вместо голого message — иначе
+                    # attachments теряются в агентском режиме
+                    agent_user = user_content[0]["text"] if (len(user_content) == 1
+                                and user_content[0]["type"] == "text") else (
+                                user_content if user_content else message)
+                    for sev in agent.stream(agent_user, model=model,
                                             temperature=temperature,
                                             max_tokens=max_tokens, top_p=top_p,
                                             ctk=ctk, thinking_budget=budget,
@@ -632,16 +651,6 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                             steps = sev["steps"]
                             new_history = sev["messages"]
                 else:
-                    # пользовательское сообщение с вложениями: части text + image_path
-                    user_content = []
-                    if message:
-                        user_content.append({"type": "text", "text": message})
-                    for att in attachments:
-                        for p in (att.get("parts") or []):
-                            if p.get("type") == "image_path" and p.get("path"):
-                                user_content.append({"type": "image_path", "path": p["path"]})
-                            elif p.get("type") == "text":
-                                user_content.append({"type": "text", "text": p["text"]})
                     if not user_content:
                         user_msg = {"role": "user", "content": message}
                     elif len(user_content) == 1 and user_content[0]["type"] == "text":
