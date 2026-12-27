@@ -593,6 +593,28 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             yield event("start", {"model": mid, "backend": b.name,
                                   "reasoning": level, "auto": auto,
                                   "tools": tools_mode})
+            # FINDINGS §11 guard: не более одной 35B в памяти. Если целевая модель
+            # большая (35B-класс) и ещё не загружена, а в памяти уже висит другая
+            # большая — выгружаем её: иначе oMLX молча грузит вторую 35B (~70 ГБ →
+            # своп-трэшинг и перегрев MacBook, поймано 27.12 в живом UI).
+            # 2B (роутер/суммаризатор) не трогаем — она маленькая и нужная.
+            if b.name == "omlx":
+                try:
+                    adm = hf.admin_get(omlx_base, "/admin/api/models",
+                                       timeout=5).get("models", [])
+                    big = {m["id"] for m in adm
+                           if (m.get("estimated_size") or 0) > 10 * 2**30}
+                    loaded_big = {m["id"] for m in adm
+                                  if m.get("loaded") and m["id"] in big}
+                    if mid in big and mid not in loaded_big:
+                        for other in sorted(loaded_big):
+                            hf.admin_post(omlx_base,
+                                          f"/admin/api/models/{other}/unload",
+                                          timeout=60)
+                            logger.info("§11 guard: unloaded %s to free memory for %s",
+                                        other, mid)
+                except Exception as e:  # guard best-effort: чат из-за него не роняем
+                    logger.warning("§11 guard skipped: %s", e)
             answer_parts, think_parts = [], []
             finish = ""
             usage = {}

@@ -143,8 +143,12 @@ async function saveParams() {
 
 function applyAutoRouteUI() {
   const on = $("auto-route").checked;
-  $("model").disabled = on;
-  $("model").title = on ? "auto-route активен — модель выбирает классификатор" : "";
+  // селектор больше не блокируем: auto-route лишь понижает лёгкие задачи до 2B,
+  // остальные идут в выбранную модель — пользователь должен видеть и менять выбор
+  $("model").disabled = false;
+  $("model").title = on
+    ? "auto-route: лёгкие запросы → 2B, остальные → выбранная модель"
+    : "";
 }
 
 // --- сервер oMLX (кнопки = явные команды, RUNBOOK) ---
@@ -378,7 +382,7 @@ function addBubble(role, text) {
 function addThinking() {
   const det = document.createElement("details");
   det.className = "think";
-  det.open = true;
+  det.open = false;  // свёрнуты по умолчанию (запрос пользователя 27.12): виден только финальный ответ
   det.innerHTML = "<summary>размышление…</summary><div class=\'body\'></div>";
   chatEl.appendChild(det);
   return det;
@@ -475,21 +479,24 @@ let agentMode = localStorage.getItem("pony-agent") === "1";
 const toolCards = new Map();  // approval/tool id -> карточка
 
 function addToolCard(id, name, args) {
-  const div = document.createElement("div");
-  div.className = "toolcard";
-  const head = document.createElement("div");
-  head.className = "th";
-  head.innerHTML = '<span class="ti">🔧</span><b></b><span class="tst">…</span>';
-  head.querySelector("b").textContent = name;
+  // 27.12: лог тулзов свёрнут по умолчанию — одна строка «🔧 имя ✓ · превью аргументов».
+  // Полный JSON аргументов и результат — внутри, раскрывается кликом.
+  const det = document.createElement("details");
+  det.className = "toolcard";
+  const sum = document.createElement("summary");
+  sum.className = "th";
+  sum.innerHTML = '<span class="ti">🔧</span><b></b><span class="tprev"></span><span class="tst">…</span>';
+  sum.querySelector("b").textContent = name;
+  sum.querySelector(".tprev").textContent = (args || "").replace(/\s+/g, " ").slice(0, 70);
   const argsEl = document.createElement("div");
   argsEl.className = "targs";
   argsEl.textContent = args;
-  div.appendChild(head);
-  div.appendChild(argsEl);
-  chatEl.appendChild(div);
+  det.appendChild(sum);
+  det.appendChild(argsEl);
+  chatEl.appendChild(det);
   chatEl.scrollTop = chatEl.scrollHeight;
-  if (id) toolCards.set(id, div);
-  return div;
+  if (id) toolCards.set(id, det);
+  return det;
 }
 
 // подтверждение — модальное окно (как в Unsloth): «Разрешить один раз / Всегда / Запретить»
@@ -666,7 +673,11 @@ async function send() {
   const payload = {
     message, history,
     attachments: pendingAttachments.map(a => ({ name: a.name, kind: a.kind, parts: a.parts })),
-    model: $("auto-route").checked ? null : $("model").value,
+    // всегда шлём значение селектора: auto-route умеет только ПОНЗИТЬ лёгкую задачу
+    // до 2B на сервере; null заставлял сервер подставлять default_model из
+    // config.json и перетирать выбор пользователя (баг 27.12: запросы уезжали
+    // на oQ4e-mtp, хотя в селекторе была выбрана MLX-4bit)
+    model: $("model").value,
     reasoning: $("reasoning").value,
     temperature: parseFloat($("temperature").value),
     max_tokens: parseInt($("max-tokens").value),
