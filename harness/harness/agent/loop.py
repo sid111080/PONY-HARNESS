@@ -1,6 +1,7 @@
 """Слой 1: агентный цикл. Не знает ничего о реализации бэкендов — только contract из base.py."""
 import json
 import re
+from concurrent.futures import ThreadPoolExecutor
 
 from ..backends.base import ChatResult, ToolCall
 from .compress import compress, estimate_tokens
@@ -328,7 +329,37 @@ class Agent:
                                              "arguments": tc.arguments}}
                                for tc in result.tool_calls],
             })
+            # Параллельное исполнение тулзов одного хода (ускорение; замер
+            # 27.12: 97 run_shell ≈ 2/3 wall-time сессии). Условия: ≥2 вызова,
+            # веб-режим (gate), ни один не требует подтверждения (в UI одна
+            # модалка approval — параллельные подтверждения skonфликтуются),
+            # нет screenshot (stateful last_screenshot). Результаты — в порядке
+            # вызовов; секвенционный цикл ниже эти вызовы пропускает.
+            parallel_done = False
+            if (len(result.tool_calls) > 1 and gate is not None
+                    and self.toolset is not None
+                    and not any(self.toolset.needs_confirmation(tc.name)
+                                for tc in result.tool_calls)
+                    and not any(tc.name == "screenshot" for tc in result.tool_calls)):
+                for tc in result.tool_calls:
+                    yield {"type": "tool_call", "id": tc.id, "name": tc.name,
+                           "arguments": tc.arguments}
+                def _run_one(tc):
+                    try:
+                        return str(self.toolset.dispatch(tc.name, tc.arguments))
+                    except Exception as e:  # noqa: BLE001
+                        return f"ERROR: {type(e).__name__}: {e}"
+                with ThreadPoolExecutor(max_workers=min(4, len(result.tool_calls))) as ex:
+                    outs = list(ex.map(_run_one, result.tool_calls))
+                parallel_done = True
+                for tc, out in zip(result.tool_calls, outs):
+                    yield {"type": "tool_result", "id": tc.id, "name": tc.name,
+                           "ok": not out.startswith("ERROR"), "output": out[:2000]}
+                    messages.append({"role": "tool", "tool_call_id": tc.id,
+                                     "content": out})
             for tc in result.tool_calls:
+                if parallel_done:
+                    continue  # уже исполнено параллельно выше
                 yield {"type": "tool_call", "id": tc.id, "name": tc.name,
                        "arguments": tc.arguments}
                 reason = None

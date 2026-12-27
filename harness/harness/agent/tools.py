@@ -50,7 +50,7 @@ class Toolset:
     MCP: register_mcp(client) подключает внешние инструменты (имена mcp__<сервер>__<инструмент>).
     """
 
-    def __init__(self, sandbox_root: str, shell_timeout: int = 30,
+    def __init__(self, sandbox_root: str, shell_timeout: int = 120,  # было 30: pip/сборки падали по таймауту → ретраи (замер 27.12)
                  permissions=None, approver=None, shots_dir=None):
         self.sandbox = Path(sandbox_root).resolve()
         self.shell_timeout = shell_timeout
@@ -210,7 +210,8 @@ class Toolset:
             out = (r.stdout or "") + (("\n[stderr]\n" + r.stderr) if r.stderr else "")
             return f"[exit {r.returncode}]\n{out[:8000]}".strip() or f"[exit {r.returncode}] (пусто)"
         except subprocess.TimeoutExpired:
-            return f"ERROR: timeout {self.shell_timeout}s"
+            return (f"ERROR: timeout {self.shell_timeout}s — для долгих сборок/установок "
+                    f"запускай: nohup <cmd> > /tmp/task.log 2>&1 & и читай лог следующим шагом")
 
     # --- скриншоты (эмулятор / экран Mac) ---
 

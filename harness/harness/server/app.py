@@ -81,7 +81,13 @@ AGENT_SYSTEM_PROMPT = SYSTEM_PROMPT + (
     "(картинка придёт следующим сообщением) и сможешь его проанализировать — "
     "ничего скачивать и устанавливать не нужно. "
     "НИКОГДА не пиши команды текстом и не проси пользователя выполнить их сам — "
-    "вызывай нужный инструмент сразу. Действуй, а не рассказывай."
+    "вызывай нужный инструмент сразу. Действуй, а не рассказывай. "
+    "Скорость (замер 27.12: тулзы ≈ 2/3 времени сессии): независимые команды "
+    "вызывай ПАРТИЕЙ за один ответ — несколько tool-вызовов исполнятся параллельно, "
+    "это во много раз быстрее, чем по одной. Сложную программу пиши сразу целиком "
+    "одним write_file и запускай одним run_shell, а не двадцатью мелкими шагами. "
+    "У run_shell лимит 120 секунд: для долгих сборок/установок используй "
+    "nohup <cmd> > /tmp/task.log 2>&1 & и читай лог следующим шагом."
 )
 
 
@@ -666,7 +672,8 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                             pass
                     perms = {**(cfg.data.get("permissions") or {}), "allow": live_allow}
                     toolset = Toolset(pwd.getpwuid(os.getuid()).pw_dir,
-                                      permissions=perms, shots_dir=shots_dir)
+                                      permissions=perms, shots_dir=shots_dir,
+                                      shell_timeout=(cfg.agent.get("shell_timeout") or 120))
                     agent = Agent(router, cfg, toolset=toolset,
                                   system=AGENT_SYSTEM_PROMPT,
                                   summarizer=make_summarizer(router, cfg),
