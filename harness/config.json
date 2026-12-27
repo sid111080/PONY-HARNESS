@@ -59,7 +59,7 @@
       }
     },
     "params": {
-      "temperature": 0.9,
+      "temperature": 0.8,
       "max_tokens": 2048,
       "top_p": 1.0
     },
