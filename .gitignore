@@ -10,3 +10,8 @@ sessions/
 sandbox/
 .omlx_admin_key
 .yandex/
+
+# артефакты тулзов flutter/dart/adb — попали в репо случайно (тесты эмулятора), не часть проекта
+.android/
+.dart-tool/
+.config/flutter/
