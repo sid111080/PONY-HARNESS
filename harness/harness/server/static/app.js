@@ -732,12 +732,13 @@ async function send() {
           }
           answerEl.textContent += d.text;
           chatEl.scrollTop = chatEl.scrollHeight;
-        } else if (ev === "tool_call") {
-          addToolCard(d.id, d.name, d.arguments);
+        } else if (ev === "tool_call" || ev === "tool_result") {
+          // тулзы в чате не показываем (запрос пользователя 27.12): ход работы
+          // виден по live-статистике (токены/время), опасные вызовы — модалка
+          // подтверждения. addToolCard/fillToolResult останутся в коде — можно
+          // вернуть рендер одной строкой.
         } else if (ev === "approval") {
           openApprovalModal(d.id, d.name, d.arguments);
-        } else if (ev === "tool_result") {
-          fillToolResult(d.id, d.name, d.ok, d.output);
         } else if (ev === "image") {
           // скриншот агента (пользовательские вложения рисуются локально при отправке)
           addImageCard(d.name, d.path, "🖼 скриншот агента");

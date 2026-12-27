@@ -559,6 +559,13 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             # лимит ≥ бюджет + запас на ответ (половина бюджета, но ≥ 1024).
             if budget:
                 max_tokens = max(max_tokens, budget + max(1024, budget // 2))
+            if tools_mode:
+                # Агентский ход = thinking + вызов тулзов; 2048 из поля UI не
+                # хватает — каждый ход обрывался finish_reason=length и петля
+                # «прекращала работу», заставляя переспрашивать (10 обрывов по
+                # 2048 токенам в логах oMLX за 26-27.12). Пол агентского режима:
+                # 16k (у oMLX default max 32k, окно модели ~1M — запас огромный).
+                max_tokens = max(max_tokens, 16384)
         except ValueError as e:
             return JSONResponse({"error": str(e)}, status_code=400)
 

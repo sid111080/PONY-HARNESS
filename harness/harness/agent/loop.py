@@ -235,6 +235,7 @@ class Agent:
         b, mid = self.router.resolve(backend=backend, model=model)
         result = ChatResult()
         steps = 0
+        auto_continues = 0  # авто-продолжения после обрыва по лимиту токенов
         for step in range(self.max_steps):
             steps += 1
             result = ChatResult()
@@ -299,6 +300,21 @@ class Agent:
                     result.tool_calls = [
                         ToolCall(id=f"text_{i}", name=name, arguments=args)
                         for i, (name, args) in enumerate(pseudo)]
+                elif result.finish_reason == "length" and auto_continues < 3:
+                    # Обрыв по лимиту токенов — НЕ финальный ответ. Continue,
+                    # а не конец петли: 27.12 агент «прекращал работу» каждые
+                    # 2048 токенов (finish_reason=length) и ждал, пока его
+                    # переспросят; на «продолжи» модель только декларировала
+                    # продолжение без действий. Нudge в истории + следующий шаг.
+                    auto_continues += 1
+                    messages.append({"role": "assistant",
+                                     "content": result.content or ""})
+                    messages.append({"role": "user", "content":
+                                     "[система] Твой предыдущий ход оборвался по "
+                                     "лимитту токенов. Продолжи с того же места: "
+                                     "не повторяй уже сказанное и не начинай заново. "
+                                     "Если собирался вызвать инструмент — вызови его."})
+                    continue
                 else:
                     # финальный ответ — в историю (иначе сессия без assistant-сообщения)
                     messages.append({"role": "assistant",
