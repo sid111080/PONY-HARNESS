@@ -3,7 +3,7 @@
     "omlx": {
       "type": "omlx",
       "base_url": "http://127.0.0.1:8125/v1",
-      "default_model": "Qwen4-35B-A3B-MLX-4bit"
+      "default_model": "Qwen4-35B-A3B-oQ4e-mtp"
     },
     "llamacpp": {
       "type": "openai_compat",
