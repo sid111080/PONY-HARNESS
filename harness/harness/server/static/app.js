@@ -10,6 +10,8 @@ let busy = false;
 let abortCtrl = null;  // abort текущего стрима (кнопка ■)
 let modelsData = { models: [], default: null, levels: [] };
 let saveTimer = null;
+let loadedModels = {};              // id -> loaded (кэш из /api/server/status)
+const loadingModels = new Set();    // id — прямо сейчас идёт загрузка
 
 // --- тема (светлая/тёмная): тумблер в шапке, выбор хранится в localStorage ---
 (function themeToggle(){
@@ -49,7 +51,9 @@ async function refreshModels() {
   for (const m of data.models) {
     const opt = document.createElement("option");
     opt.value = m.id;
-    opt.textContent = m.id + "  (" + m.backend + ")";
+    // статус прямо в селекторе (как в Unsloth): ● — в памяти, ⏳ — грузится сейчас
+    const mark = loadedModels[m.id] ? "  ●" : (loadingModels.has(m.id) ? "  ⏳" : "");
+    opt.textContent = m.id + "  (" + m.backend + ")" + mark;
     sel.appendChild(opt);
   }
   // FIX: сохранять выбор пользователя даже если модель пропала из списка.
@@ -156,6 +160,9 @@ async function refreshServerStatus() {
   const el = $("srv-status");
   try {
     const s = await fetch("/api/server/status").then((x) => x.json());
+    // кэш «что в памяти» — маркеры ● в селекторе моделей (обновляется каждые 15с)
+    loadedModels = {};
+    for (const m of s.models || []) loadedModels[m.id] = !!m.loaded;
     if (!s.running) { el.textContent = "остановлен"; el.className = "hint"; return; }
     const loaded = (s.models || []).filter((m) => m.loaded);
     const parts = loaded.map((m) => m.id.replace("-MLX-4bit", "") + " " + m.size_gb + "GB");
@@ -472,6 +479,7 @@ function addNotice(text) {
   div.textContent = text;
   chatEl.appendChild(div);
   chatEl.scrollTop = chatEl.scrollHeight;
+  return div;  // вызывающий может обновить текст (прогресс загрузки модели)
 }
 
 // --- агентский режим (фаза 2): карточки инструментов и подтверждения ---
@@ -966,6 +974,30 @@ async function modelAction(id, action, btn) {
   }
 }
 
+// Загрузка модели прямо из чата (запрос 27.12, «как в Unsloth»): выбор модели
+// в селекторе запускает её загрузку в oMLX с прогрессом в ленте. Дубликаты
+// отсекаются loadingModels; программная смена sel.value (loadSession/восстановление
+// выбора) события change не генерирует — случайных загрузок при открытии чата нет.
+async function loadModelFromChat(id) {
+  if (!id || loadedModels[id] || loadingModels.has(id)) return;
+  loadingModels.add(id);
+  refreshModels();  // опция получит маркер ⏳
+  const notice = addNotice("⏳ Загрузка модели " + id + "… (35B ~15–40 с, 2B ~5–10 с)");
+  try {
+    const r = await fetch(`/api/models/${encodeURIComponent(id)}/load`, { method: "POST" });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(d.error || d.detail || ("HTTP " + r.status));
+    loadedModels[id] = true;
+    notice.textContent = "✓ " + id + " загружена — можно отправлять запросы";
+  } catch (e) {
+    notice.textContent = "⚠ " + id + ": не удалось загрузить — " + e.message;
+  } finally {
+    loadingModels.delete(id);
+    refreshServerStatus();
+    refreshModels();
+  }
+}
+
 function hfClose() {
   $("hf-modal").classList.add("hidden");
   clearInterval(hfTimer);
@@ -1055,6 +1087,7 @@ inputEl.addEventListener("keydown", (e) => {
   if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); }
 });
 $("model").addEventListener("change", fillReasoning);
+$("model").addEventListener("change", () => loadModelFromChat($("model").value));
 $("new-chat").addEventListener("click", newChat);
 for (const id of ["temperature", "max-tokens", "top-p"]) {
   $(id).addEventListener("input", scheduleSaveParams);
