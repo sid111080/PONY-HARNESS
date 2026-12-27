@@ -460,7 +460,9 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         msgs = sessions.load(name)
         if msgs is None:
             return JSONResponse({"error": "сессия не найдена"}, status_code=404)
-        return {"name": name, "messages": msgs}
+        # FIX: отдавать meta (включая model) — чтобы UI мог восстановить выбор модели
+        meta = sessions.load_meta(name) or {}
+        return {"name": name, "messages": msgs, "meta": meta}
 
     @app.delete("/api/sessions/{name}")
     def del_session(name: str):
@@ -519,7 +521,11 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
         if not message and not attachments:
             return JSONResponse({"error": "пустое сообщение"}, status_code=400)
         history = body.get("history") or []
-        model = body.get("model") or default_model
+        # FIX: не подставлять default_model — уважать выбор пользователя из UI.
+        # default_model подставляется только если UI явно отправил null (auto-route
+        # или селектор пуст). Иначе пользователь выбрал MLX-4bit, а сервер молча
+        # заменял на oQ4e-mtp из config.json.
+        model = body.get("model")  # None если auto-route или пустой селектор
         level = body.get("reasoning") or "off"
         temperature = float(body.get("temperature", params.get("temperature", 0.6)))
         max_tokens = int(body.get("max_tokens", params.get("max_tokens", 2048)))
@@ -572,6 +578,10 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                 auto = verdict
                 if verdict == "light":
                     model = ar["light_model"]
+            # FIX: если model=None (auto-route или пустой селектор) — подставить default.
+            # Иначе (пользователь явно выбрал) — не трогать.
+            if not model:
+                model = default_model
             try:
                 b, mid = router.resolve(model=model)
             except (BackendUnavailable, BackendError, KeyError) as e:

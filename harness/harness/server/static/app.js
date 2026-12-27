@@ -52,8 +52,23 @@ async function refreshModels() {
     opt.textContent = m.id + "  (" + m.backend + ")";
     sel.appendChild(opt);
   }
-  if (prevModel && [...sel.options].some((o) => o.value === prevModel)) sel.value = prevModel;
-  else if (data.default && [...sel.options].some((o) => o.value === data.default)) sel.value = data.default;
+  // FIX: сохранять выбор пользователя даже если модель пропала из списка.
+  // Раньше: если prevModel не найден в sel.options → fallback на data.default
+  // → селектор прыгал на oQ4e-mtp, даже если пользователь выбрал MLX-4bit.
+  if (prevModel) {
+    if ([...sel.options].some((o) => o.value === prevModel)) {
+      sel.value = prevModel;
+    } else {
+      // модель не в списке (выгружена из oMLX) — добавляем опцию
+      const opt = document.createElement("option");
+      opt.value = prevModel;
+      opt.textContent = prevModel + "  (не загружена)";
+      sel.appendChild(opt);
+      sel.value = prevModel;
+    }
+  } else if (data.default && [...sel.options].some((o) => o.value === data.default)) {
+    sel.value = data.default;
+  }
   localStorage.setItem("pony.model", sel.value);
   fillReasoning();
   applyAutoRouteUI();
@@ -278,6 +293,25 @@ async function loadSession(name) {
   const data = await r.json();
   currentSession = name;
   history = data.messages.filter((m) => m.role === "user" || m.role === "assistant");
+  // FIX: восстанавливать модель из meta сессии, а не из localStorage/default.
+  // Сессия была создана с MLX-4bit — при загрузке должна остаться MLX-4bit,
+  // а не переключиться на default (oQ4e-mtp) из localStorage.
+  if (data.meta && data.meta.model) {
+    const sel = $("model");
+    const savedModel = data.meta.model;
+    // пробуем найти в текущем списке, если нет — добавляем опцию
+    if ([...sel.options].some((o) => o.value === savedModel)) {
+      sel.value = savedModel;
+    } else {
+      const opt = document.createElement("option");
+      opt.value = savedModel;
+      opt.textContent = savedModel + "  (не загружена)";
+      sel.appendChild(opt);
+      sel.value = savedModel;
+    }
+    localStorage.setItem("pony.model", savedModel);
+    fillReasoning();
+  }
   renderHistory();
   restoreStats();  // панель статистики переживает перезагрузку (localStorage)
   refreshSessions();
