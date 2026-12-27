@@ -627,10 +627,38 @@ function addDocPart(text, label) {
 }
 
 attachBtn.onclick = () => fileInput.click();
+attachBtn.title = "Прикрепить файл · или вставить из буфера (⌘V) · или перетащить";
 fileInput.onchange = (e) => {
   handleFiles(Array.from(e.target.files));
   e.target.value = "";  // сброс для повторного выбора того же файла
 };
+
+// вставка картинок/документов из буфера обмена (запрос 27.12): ⌘V/Ctrl+V
+// работает в любой точке страницы. Скриншоты из буфера приходят без имени
+// («image.png») — переименовываем во временное, файлы из Finder сохраняют имена.
+// Обычный текст не трогаем (вставка в поле ввода работает как раньше).
+function clipboardFile(file) {
+  const generic = !file.name || file.name === "image.png" ||
+    !/\.[A-Za-z0-9]{1,8}$/.test(file.name);
+  if (!generic) return file;
+  const ext = (file.type.split("/")[1] || "png").split(";")[0];
+  const ts = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+  return new File([file], `clipboard-${ts}.${ext}`, { type: file.type });
+}
+document.addEventListener("paste", async (e) => {
+  const items = e.clipboardData && e.clipboardData.items;
+  if (!items) return;
+  const files = [];
+  for (const it of items) {
+    if (it.kind === "file") {
+      const f = it.getAsFile();
+      if (f) files.push(clipboardFile(f));
+    }
+  }
+  if (!files.length) return;  // нет файлов — это текст, не мешаем вставке
+  e.preventDefault();
+  await handleFiles(files);
+});
 
 // drag-drop на composer
 const composerEl = $("composer");
