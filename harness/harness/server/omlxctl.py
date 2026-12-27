@@ -128,6 +128,7 @@ def status(base_url: str) -> dict:
                 ms = _json.loads(r.read()).get("models", [])
             out["models"] = [{"id": m.get("id"),
                               "loaded": m.get("loaded"),
+                              "is_loading": bool(m.get("is_loading")),
                               "size_gb": round((m.get("actual_size") or 0) / 2**30, 1)}
                              for m in ms]
             # размеры всех моделей из admin API: /v1/models/status отдаёт

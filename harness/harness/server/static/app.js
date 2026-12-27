@@ -11,6 +11,7 @@ let abortCtrl = null;  // abort текущего стрима (кнопка ■)
 let modelsData = { models: [], default: null, levels: [] };
 let saveTimer = null;
 let loadedModels = {};              // id -> loaded (кэш из /api/server/status)
+let serverLoading = {};             // id -> is_loading (загрузка на стороне oMLX)
 const loadingModels = new Set();    // id — прямо сейчас идёт загрузка
 
 // --- тема (светлая/тёмная): тумблер в шапке, выбор хранится в localStorage ---
@@ -52,7 +53,8 @@ async function refreshModels() {
     const opt = document.createElement("option");
     opt.value = m.id;
     // статус прямо в селекторе (как в Unsloth): ● — в памяти, ⏳ — грузится сейчас
-    const mark = loadedModels[m.id] ? "  ●" : (loadingModels.has(m.id) ? "  ⏳" : "");
+    const mark = loadedModels[m.id] ? "  ●"
+      : ((loadingModels.has(m.id) || serverLoading[m.id]) ? "  ⏳" : "");
     opt.textContent = m.id + "  (" + m.backend + ")" + mark;
     sel.appendChild(opt);
   }
@@ -162,7 +164,11 @@ async function refreshServerStatus() {
     const s = await fetch("/api/server/status").then((x) => x.json());
     // кэш «что в памяти» — маркеры ● в селекторе моделей (обновляется каждые 15с)
     loadedModels = {};
-    for (const m of s.models || []) loadedModels[m.id] = !!m.loaded;
+    serverLoading = {};
+    for (const m of s.models || []) {
+      loadedModels[m.id] = !!m.loaded;
+      serverLoading[m.id] = !!m.is_loading;
+    }
     if (!s.running) { el.textContent = "остановлен"; el.className = "hint"; return; }
     const loaded = (s.models || []).filter((m) => m.loaded);
     const parts = loaded.map((m) => m.id.replace("-MLX-4bit", "") + " " + m.size_gb + "GB");
@@ -733,6 +739,11 @@ async function send() {
       addError(msg);
       return;
     }
+    // сервер сообщение принял — чипы вложений убираем СЕЙЧАС, а не по окончании
+    // стрима (баг 27.12: во время долгого агентского прогона превью висело
+    // рядом с полем ввода). При сетевой ошибке (catch ниже) чипы останутся.
+    pendingAttachments = [];
+    renderAttachments();
     const reader = resp.body.getReader();
     const decoder = new TextDecoder();
     let buf = "";
@@ -823,9 +834,7 @@ async function send() {
     sendBtn.disabled = false;
     inputEl.focus();
     chatEl.scrollTop = chatEl.scrollHeight;
-    // очищаем вложения после успешной отправки
-    pendingAttachments = [];
-    renderAttachments();
+    // вложения очищаются сразу после приёмa сообщения сервером (см. выше)
   }
 }
 
@@ -840,6 +849,8 @@ function stopAction() {
 
 // --- model manager (HF через oMLX admin API) ---
 let hfTimer = null;
+let localTimer = null;
+let localSig = "";
 
 let currentDirs = [];
 
@@ -848,6 +859,18 @@ function hfOpen(tab) {
   hfSwitchTab(tab || "local");  // tab: local | hf
   clearInterval(hfTimer);
   hfTimer = setInterval(hfTasks, 3000);
+  // автообновление локальной вкладки, пока модалка открыта (27.12: список
+  // устаревал — модель грузилась/выгружалась, а список менялся только по ↻).
+  // Перерисовываем только при реальном изменении loaded/is_loading.
+  clearInterval(localTimer);
+  localTimer = setInterval(() => {
+    if ($("pane-local").classList.contains("hidden")) return;
+    fetch("/api/server/status").then((x) => x.json()).then((st) => {
+      const sig = (st.models || []).map((m) =>
+        m.id + (m.loaded ? "1" : m.is_loading ? "l" : "0")).join(",");
+      if (sig !== localSig) { localSig = sig; hfLocal(); refreshServerStatus(); }
+    }).catch(() => {});
+  }, 2500);
 }
 
 function hfSwitchTab(which) {
@@ -931,24 +954,31 @@ async function hfLocal() {
       fetch("/api/models").then((x) => x.json()),
       fetch("/api/server/status").then((x) => x.json()),
     ]);
-    const loadedMap = {};
-    for (const m of st.models || []) loadedMap[m.id] = m.loaded;
+    const loadedMap = {}, loadingMap = {};
+    for (const m of st.models || []) {
+      loadedMap[m.id] = m.loaded;
+      loadingMap[m.id] = !!m.is_loading;
+    }
     const models = md.models || [];
     if (!models.length) { box.innerHTML = "<div class='hint'>моделей нет</div>"; return; }
     box.innerHTML = "";
     for (const m of models) {
       const isLoaded = !!loadedMap[m.id];
+      const isLoading = !isLoaded && !!loadingMap[m.id];
       const row = document.createElement("div");
       row.className = "hf-row";
       const name = document.createElement("span");
       name.className = "hf-id";
-      name.textContent = m.id + (isLoaded ? " ● в памяти" : "");
+      name.textContent = m.id + (isLoaded ? " ● в памяти" : isLoading ? " ⏳ загружается…" : "");
       row.appendChild(name);
       row.appendChild(document.createElement("span"));
       const btn = document.createElement("button");
       if (isLoaded) {
         btn.textContent = "⏏ Выгрузить";
         btn.onclick = () => modelAction(m.id, "unload", btn);
+      } else if (isLoading) {
+        btn.textContent = "⏳ …";
+        btn.disabled = true;
       } else {
         btn.textContent = "⬆ Загрузить";
         btn.onclick = () => modelAction(m.id, "load", btn);
@@ -1001,6 +1031,7 @@ async function loadModelFromChat(id) {
 function hfClose() {
   $("hf-modal").classList.add("hidden");
   clearInterval(hfTimer);
+  clearInterval(localTimer);
 }
 
 async function hfSearch() {
