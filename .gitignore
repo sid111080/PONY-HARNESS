@@ -15,3 +15,5 @@ sandbox/
 .android/
 .dart-tool/
 .config/flutter/
+.dartServer/
+.pub-cache/
