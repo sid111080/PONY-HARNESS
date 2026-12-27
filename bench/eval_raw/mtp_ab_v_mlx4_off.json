@@ -1,0 +1,54 @@
+{
+ "label": "v_mlx4_off",
+ "model": "Qwen4-35B-A3B-MLX-4bit",
+ "tokens": 256,
+ "temp": 0.0,
+ "runs": [
+  {
+   "wall": 3.45,
+   "comp": 256,
+   "gen_tps": 75.85,
+   "prefill_tps": 71.11,
+   "ttft": 0.07,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 3.74,
+   "comp": 256,
+   "gen_tps": 69.8,
+   "prefill_tps": 75.08,
+   "ttft": 0.07,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 4.05,
+   "comp": 256,
+   "gen_tps": 64.42,
+   "prefill_tps": 68.62,
+   "ttft": 0.07,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 4.07,
+   "comp": 256,
+   "gen_tps": 64.09,
+   "prefill_tps": 68.63,
+   "ttft": 0.07,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 4.06,
+   "comp": 256,
+   "gen_tps": 64.29,
+   "prefill_tps": 71.37,
+   "ttft": 0.07,
+   "cached": 50,
+   "load_s": null
+  }
+ ],
+ "median_gen_tps": 64.42
+}

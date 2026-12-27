@@ -1,0 +1,54 @@
+{
+ "label": "v_oq4e_on",
+ "model": "Qwen4-35B-A3B-oQ4e-mtp",
+ "tokens": 256,
+ "temp": 0.0,
+ "runs": [
+  {
+   "wall": 2.94,
+   "comp": 256,
+   "gen_tps": 89.19,
+   "prefill_tps": 77.62,
+   "ttft": 0.06,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 2.78,
+   "comp": 256,
+   "gen_tps": 94.25,
+   "prefill_tps": 78.44,
+   "ttft": 0.06,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 2.94,
+   "comp": 256,
+   "gen_tps": 89.1,
+   "prefill_tps": 80.2,
+   "ttft": 0.06,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 3.19,
+   "comp": 256,
+   "gen_tps": 82.07,
+   "prefill_tps": 77.86,
+   "ttft": 0.06,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 3.28,
+   "comp": 256,
+   "gen_tps": 79.65,
+   "prefill_tps": 78.12,
+   "ttft": 0.06,
+   "cached": 50,
+   "load_s": null
+  }
+ ],
+ "median_gen_tps": 89.1
+}

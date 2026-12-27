@@ -1,0 +1,36 @@
+{
+ "label": "oq4e_mtp_off",
+ "model": "Qwen4-35B-A3B-oQ4e-mtp",
+ "tokens": 256,
+ "temp": 0.0,
+ "runs": [
+  {
+   "wall": 3.33,
+   "comp": 256,
+   "gen_tps": 78.45,
+   "prefill_tps": 81.3,
+   "ttft": 0.06,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 4.08,
+   "comp": 256,
+   "gen_tps": 63.91,
+   "prefill_tps": 71.28,
+   "ttft": 0.07,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 4.07,
+   "comp": 256,
+   "gen_tps": 64.06,
+   "prefill_tps": 68.55,
+   "ttft": 0.07,
+   "cached": 50,
+   "load_s": null
+  }
+ ],
+ "median_gen_tps": 64.06
+}

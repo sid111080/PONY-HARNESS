@@ -1,0 +1,36 @@
+{
+ "label": "mlx4_mtp_on",
+ "model": "Qwen4-35B-A3B-MLX-4bit",
+ "tokens": 256,
+ "temp": 0.0,
+ "runs": [
+  {
+   "wall": 2.65,
+   "comp": 256,
+   "gen_tps": 101.26,
+   "prefill_tps": 42.8,
+   "ttft": 0.12,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 3.0,
+   "comp": 256,
+   "gen_tps": 87.18,
+   "prefill_tps": 78.85,
+   "ttft": 0.06,
+   "cached": 50,
+   "load_s": null
+  },
+  {
+   "wall": 3.41,
+   "comp": 256,
+   "gen_tps": 76.64,
+   "prefill_tps": 73.31,
+   "ttft": 0.07,
+   "cached": 50,
+   "load_s": null
+  }
+ ],
+ "median_gen_tps": 87.18
+}
