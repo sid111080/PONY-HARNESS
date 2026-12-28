@@ -1158,3 +1158,157 @@ refreshStatus();
 initSessions();
 refreshServerStatus();
 setInterval(() => { refreshStatus(); refreshServerStatus(); }, 15000);
+
+// --- eval UI (FINDINGS §11: за прогон строго одна модель) ---
+let evalTimer = null;
+let evalCats = {};
+let evalHistTs = null;   // какой прогон уже отрисован в истории
+
+function evalShort(m) { return (m || "").replace("Qwen4-35B-A3B-", ""); }
+
+async function evalOpen() {
+  $("eval-modal").classList.remove("hidden");
+  await Promise.all([evalFillModels(), evalFillCats(), evalHistory()]);
+  evalPoll();
+  clearInterval(evalTimer);
+  evalTimer = setInterval(evalPoll, 2000);
+}
+function evalClose() {
+  $("eval-modal").classList.add("hidden");
+  clearInterval(evalTimer);
+}
+
+async function evalFillModels() {
+  const sel = $("eval-model");
+  sel.textContent = "";
+  let st = {};
+  try { st = await fetch("/api/server/status").then((x) => x.json()); } catch {}
+  for (const m of st.models || []) {
+    const o = document.createElement("option");
+    o.value = m.id;
+    o.textContent = m.id + (m.loaded ? "  ●" : m.is_loading ? "  ⏳" : "");
+    if (m.loaded) o.selected = true;
+    sel.appendChild(o);
+  }
+}
+
+async function evalFillCats() {
+  let d = {};
+  try { d = await fetch("/api/eval/tasks").then((x) => x.json()); } catch {}
+  evalCats = d.cats || {};
+  const box = $("eval-cats");
+  box.textContent = "";
+  const row = document.createElement("div");
+  row.className = "eval-cats-row";
+  for (const [cat, n] of Object.entries(evalCats)) {
+    const lab = document.createElement("label");
+    const cb = document.createElement("input");
+    cb.type = "checkbox"; cb.checked = true; cb.dataset.cat = cat;
+    lab.appendChild(cb);
+    lab.appendChild(document.createTextNode(cat + " (" + n + ")"));
+    row.appendChild(lab);
+  }
+  box.appendChild(row);
+}
+
+function evalSetRunning(on) {
+  $("eval-start").classList.toggle("hidden", on);
+  $("eval-cancel").classList.toggle("hidden", !on);
+}
+
+async function evalStart() {
+  const model = $("eval-model").value || null;
+  const all = Object.keys(evalCats);
+  const cats = [...document.querySelectorAll("#eval-cats input:checked")].map((c) => c.dataset.cat);
+  const r = await fetch("/api/eval/start", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ model, cats: cats.length && cats.length < all.length ? cats : null }) });
+  const d = await r.json();
+  if (!r.ok) { alert(d.error || "ошибка запуска eval"); return; }
+  evalSetRunning(true);
+  evalPoll();
+}
+
+async function evalCancel() { await fetch("/api/eval/cancel", { method: "POST" }); }
+
+async function evalPoll() {
+  let s;
+  try { s = await fetch("/api/eval/status").then((x) => x.json()); } catch { return; }
+  evalSetRunning(!!s.running);
+  if (s.total) {
+    $("eval-progress").classList.remove("hidden");
+    $("eval-bar-fill").style.width = Math.round(100 * s.done / s.total) + "%";
+    const mm = s.elapsed ? Math.floor(s.elapsed / 60) + "м " + Math.round(s.elapsed % 60) + "с" : "";
+    $("eval-progress-text").textContent = s.running
+      ? s.done + "/" + s.total + " · OK " + s.passed + (s.current ? " · " + s.current : "") + (mm ? " · " + mm : "")
+      : s.done + "/" + s.total + " · OK " + s.passed +
+        (s.error ? " · ошибка: " + s.error : s.saved ? " · сохранено: " + s.saved : "");
+  }
+  if (s.results && s.results.length) evalRenderResults(s);
+  if (!s.running && s.saved && s.saved !== evalHistTs) evalHistory();
+}
+
+function evalRenderResults(s) {
+  const box = $("eval-results");
+  box.textContent = "";
+  const byCat = {};
+  for (const r of s.results) {
+    byCat[r.cat] = byCat[r.cat] || { ok: 0, n: 0 };
+    byCat[r.cat].n++; if (r.passed) byCat[r.cat].ok++;
+  }
+  const tbl = document.createElement("table");
+  tbl.className = "eval-table";
+  tbl.innerHTML = "<tr><th>категория</th><th>результат</th></tr>";
+  for (const [cat, v] of Object.entries(byCat)) {
+    const tr = document.createElement("tr");
+    const cls = v.ok === v.n ? "ok" : v.ok === 0 ? "fail" : "";
+    tr.innerHTML = "<td>" + cat + "</td><td class=\"" + cls + "\">" + v.ok + "/" + v.n + "</td>";
+    tbl.appendChild(tr);
+  }
+  const tot = document.createElement("tr");
+  tot.innerHTML = "<td><b>ИТОГО</b></td><td><b>" + s.passed + "/" + s.results.length + "</b></td>";
+  tbl.appendChild(tot);
+  box.appendChild(tbl);
+  const fails = s.results.filter((r) => !r.passed);
+  if (fails.length) {
+    const f = document.createElement("div");
+    f.className = "note";
+    f.textContent = "провалы: " + fails.map((r) => r.id).join(", ");
+    box.appendChild(f);
+  }
+}
+
+async function evalHistory() {
+  const box = $("eval-history");
+  box.textContent = "";
+  let rows = [];
+  try { rows = await fetch("/api/eval/history").then((x) => x.json()); } catch {}
+  evalHistTs = rows.length ? rows[0].ts : null;
+  if (!rows.length) {
+    const e = document.createElement("div");
+    e.className = "hint";
+    e.textContent = "прогонов ещё не было";
+    box.appendChild(e);
+    return;
+  }
+  for (const r of rows) {
+    const row = document.createElement("div");
+    row.className = "eval-hist-row";
+    const m = document.createElement("span");
+    m.className = "m";
+    m.textContent = evalShort(r.model);
+    const s = document.createElement("span");
+    s.className = "s";
+    s.textContent = r.ts.slice(0, 4) + "." + r.ts.slice(4, 6) + "." + r.ts.slice(6, 8) + " " +
+      r.ts.slice(9, 11) + ":" + r.ts.slice(11, 13) + " · " + r.passed + "/" + r.total +
+      (r.avg_tps ? " · " + r.avg_tps + " t/s" : "") + (r.partial ? " · частично" : "");
+    row.appendChild(m); row.appendChild(s);
+    box.appendChild(row);
+  }
+}
+
+$("nav-eval").addEventListener("click", evalOpen);
+$("eval-close").addEventListener("click", evalClose);
+$("eval-start").addEventListener("click", evalStart);
+$("eval-cancel").addEventListener("click", evalCancel);
+$("eval-hist-refresh").addEventListener("click", evalHistory);

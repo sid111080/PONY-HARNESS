@@ -886,6 +886,14 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
             return {"ok": True, "note": "остановка после текущей задачи"}
         return {"ok": False}
 
+    @app.get("/api/eval/tasks")
+    def eval_tasks():
+        from ..eval import TASKS
+        cats = {}
+        for t in TASKS:
+            cats[t["cat"]] = cats.get(t["cat"], 0) + 1
+        return {"cats": cats, "total": len(TASKS)}
+
     @app.get("/api/eval/history")
     def eval_history():
         out = []
