@@ -41,6 +41,11 @@ curl -s http://127.0.0.1:8125/v1/models | python3 -m json.tool | head
 ```
 
 ## Работа
+> Зависимости (fastapi/uvicorn) живут в `.venv-harness/` проекта; глобальная обёртка
+> `harness <cmd>` уже использует её. Голый `python3` после brew-апгрейда может их
+> не иметь (инцидент 27.12: python 3.14→3.15 снёс site-packages) — тогда
+> `.venv-harness/bin/python -m harness.cli …` или `harness …`.
+
 ```bash
 cd /Users/alexander/my_hurness/harness
 python3 -m harness.cli doctor                 # диагностика окружения (конфиг, бэкенды, загруженные модели, кэш, память, диск)

@@ -236,11 +236,16 @@ def verify(task, text, sandbox):
 
 # ---------------- runner и отчёт ----------------
 
-def run_eval(router, models, tasks, sandbox="/tmp/harness-eval-sandbox", raw_dir=None, verbose=True):
+def run_eval(router, models, tasks, sandbox="/tmp/harness-eval-sandbox", raw_dir=None, verbose=True,
+             on_result=None, cancel=None):
+    """on_result(row) — колбэк на каждой задаче (прогресс в UI);
+    cancel() -> True — прервать прогон (возвращает уже накопленное)."""
     results = []
     for model in models:
         b, mid = router.resolve(model=model)
         for t in tasks:
+            if cancel and cancel():
+                return results
             prompt = build_prompt(t)
             mt = t.get("max_tokens", 512)
             t0 = time.time()
@@ -255,9 +260,12 @@ def run_eval(router, models, tasks, sandbox="/tmp/harness-eval-sandbox", raw_dir
                 d = Path(raw_dir) / mid.replace("/", "_")
                 d.mkdir(parents=True, exist_ok=True)
                 (d / f"{t['id']}.txt").write_text(res.content or "(пустой ответ)")
-            results.append({"model": mid, "id": t["id"], "cat": t["cat"], "passed": passed,
-                            "detail": detail, "sec": round(elapsed, 1),
-                            "gen_tps": round(res.metrics.get("gen_tps", 0), 1)})
+            row = {"model": mid, "id": t["id"], "cat": t["cat"], "passed": passed,
+                   "detail": detail, "sec": round(elapsed, 1),
+                   "gen_tps": round(res.metrics.get("gen_tps", 0), 1)}
+            results.append(row)
+            if on_result:
+                on_result(row)
             if verbose:
                 short = mid.replace("Qwen4-35B-A3B-", "")
                 print(f"  [{'OK ' if passed else 'FAIL'}] {short:12s} {t['id']}: {detail[:70]}", flush=True)

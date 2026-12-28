@@ -792,6 +792,114 @@ def create_app(cfg=None, router=None, omlx_ctl=None) -> FastAPI:
                                  headers={"Cache-Control": "no-cache",
                                           "X-Accel-Buffering": "no"})
 
+    # --- eval в UI (FINDINGS §11: строго одна модель за прогон) ---
+    # Пргон — фоновый поток; прогресс в eval_state, фронт поллит /api/eval/status.
+    # Итог каждого прогона сохраняется в bench/EVAL_UI/<ts>_<model>.json;
+    # сравнение моделей строится по истории прогонов (не по двум моделям сразу).
+    eval_state = {"running": False, "cancel": False, "model": None, "total": 0,
+                  "done": 0, "passed": 0, "current": None, "results": [],
+                  "started": None, "error": None, "saved": None}
+    REPO = Path(__file__).resolve().parents[3]
+    EVAL_DIR = REPO / "bench" / "EVAL_UI"
+
+    def _eval_bg(model, tasks):
+        from ..eval import run_eval, scorecard
+        try:
+            def on_result(row):
+                eval_state["done"] += 1
+                eval_state["passed"] += int(row["passed"])
+                eval_state["current"] = row["id"]
+                eval_state["results"].append(row)
+
+            results = run_eval(router, [model], tasks,
+                               raw_dir=str(EVAL_DIR / "raw"), verbose=False,
+                               on_result=on_result,
+                               cancel=lambda: eval_state["cancel"])
+            ts = time.strftime("%Y%m%d_%H%M%S")
+            EVAL_DIR.mkdir(parents=True, exist_ok=True)
+            _, cats, table = scorecard(results)
+            tps = [r["gen_tps"] for r in results if r.get("gen_tps")]
+            run = {"ts": ts, "model": model, "total": len(results),
+                   "passed": sum(r["passed"] for r in results),
+                   "cats": {c: [table[(model, c)][0], table[(model, c)][1]] for c in cats},
+                   "avg_tps": round(sum(tps) / len(tps), 1) if tps else None,
+                   "partial": eval_state["cancel"], "results": results}
+            name = f"{ts}_{model.replace('/', '_')}.json"
+            (EVAL_DIR / name).write_text(json.dumps(run, ensure_ascii=False, indent=1))
+            eval_state["saved"] = name
+        except Exception as e:
+            logger.exception("eval failed")
+            eval_state["error"] = str(e)
+        finally:
+            eval_state["running"] = False
+            eval_state["current"] = None
+
+    @app.post("/api/eval/start")
+    async def eval_start(request: Request):
+        try:
+            body = await request.json()
+        except Exception:
+            body = {}
+        if eval_state["running"]:
+            return JSONResponse({"error": "eval уже выполняется"}, status_code=409)
+        model = body.get("model")
+        cats = body.get("cats") or None
+        # §11-гард: если в oMLX загружена другая модель — отказ (две 35B рядом
+        # дают своп-трэшинг и деградацию ответов)
+        try:
+            st = ctl.status()
+            loaded = [m for m in (st.get("models") or []) if m.get("loaded")]
+        except Exception:
+            return JSONResponse(
+                {"error": "oMLX недоступен — запустите сервер (RUNBOOK: omlx-serve)"},
+                status_code=503)
+        if not model:
+            model = loaded[0]["id"] if loaded else None
+        if not model:
+            return JSONResponse({"error": "сначала загрузите модель (oMLX пуст)"},
+                                status_code=400)
+        if loaded and loaded[0]["id"] != model:
+            return JSONResponse(
+                {"error": f"§11: загружена {loaded[0]['id']} — сначала выгрузите её, "
+                          f"затем запускайте eval {model}"}, status_code=409)
+        from ..eval import TASKS
+        tasks = [t for t in TASKS if not cats or t["cat"] in cats]
+        if not tasks:
+            return JSONResponse({"error": "нет задач для выбранных категорий"},
+                                status_code=400)
+        eval_state.update(running=True, cancel=False, model=model, total=len(tasks),
+                          done=0, passed=0, current=None, results=[],
+                          started=time.time(), error=None, saved=None)
+        threading.Thread(target=_eval_bg, args=(model, tasks), daemon=True).start()
+        return {"ok": True, "model": model, "total": len(tasks)}
+
+    @app.get("/api/eval/status")
+    def eval_status():
+        s = dict(eval_state)
+        s["elapsed"] = round(time.time() - s["started"], 1) if s["started"] else None
+        return s
+
+    @app.post("/api/eval/cancel")
+    def eval_cancel():
+        if eval_state["running"]:
+            eval_state["cancel"] = True
+            return {"ok": True, "note": "остановка после текущей задачи"}
+        return {"ok": False}
+
+    @app.get("/api/eval/history")
+    def eval_history():
+        out = []
+        if EVAL_DIR.exists():
+            for f in sorted(EVAL_DIR.glob("*.json"), reverse=True)[:30]:
+                try:
+                    r = json.loads(f.read_text())
+                    out.append({k: r.get(k) for k in
+                                ("ts", "model", "total", "passed", "cats",
+                                 "avg_tps", "partial")})
+                except Exception:
+                    continue
+        return out
+
     return app
 
 
