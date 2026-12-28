@@ -1,0 +1,315 @@
+{
+ "ts": "20261228_081158",
+ "model": "Qwen4-35B-A3B-MLX-4bit",
+ "total": 31,
+ "passed": 28,
+ "cats": {
+  "arithmetic": [
+   5,
+   6
+  ],
+  "code": [
+   6,
+   6
+  ],
+  "format": [
+   5,
+   5
+  ],
+  "logic": [
+   4,
+   6
+  ],
+  "needle": [
+   3,
+   3
+  ],
+  "russian": [
+   5,
+   5
+  ]
+ },
+ "avg_tps": 55.8,
+ "partial": false,
+ "results": [
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "arithmetic-01",
+   "cat": "arithmetic",
+   "passed": true,
+   "detail": "nums=[391] expect=391",
+   "sec": 0.7,
+   "gen_tps": 6.0
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "arithmetic-02",
+   "cat": "arithmetic",
+   "passed": false,
+   "detail": "nums=[51] expect=33",
+   "sec": 0.3,
+   "gen_tps": 28.2
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "arithmetic-03",
+   "cat": "arithmetic",
+   "passed": true,
+   "detail": "nums=[27] expect=27",
+   "sec": 0.2,
+   "gen_tps": 33.0
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "arithmetic-04",
+   "cat": "arithmetic",
+   "passed": true,
+   "detail": "nums=[25] expect=25",
+   "sec": 0.2,
+   "gen_tps": 33.6
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "arithmetic-05",
+   "cat": "arithmetic",
+   "passed": true,
+   "detail": "nums=[924] expect=924",
+   "sec": 0.1,
+   "gen_tps": 54.8
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "arithmetic-06",
+   "cat": "arithmetic",
+   "passed": true,
+   "detail": "nums=[80] expect=80",
+   "sec": 0.1,
+   "gen_tps": 36.4
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "code-01",
+   "cat": "code",
+   "passed": true,
+   "detail": "out='55' expect='55'",
+   "sec": 0.9,
+   "gen_tps": 122.8
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "code-02",
+   "cat": "code",
+   "passed": true,
+   "detail": "got=[2, 3, 5, 7, 11, 13, 17, 19, 23, 29] expect=[2, 3, 5, 7, 11, 13, 17, 19, 23, 29]",
+   "sec": 0.7,
+   "gen_tps": 104.9
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "code-03",
+   "cat": "code",
+   "passed": true,
+   "detail": "out='mlx from world hello' expect='mlx from world hello'",
+   "sec": 0.8,
+   "gen_tps": 92.2
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "code-04",
+   "cat": "code",
+   "passed": true,
+   "detail": "out='29' expect='29'",
+   "sec": 0.5,
+   "gen_tps": 76.9
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "code-05",
+   "cat": "code",
+   "passed": true,
+   "detail": "out='2' expect='2'",
+   "sec": 0.7,
+   "gen_tps": 97.3
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "code-06",
+   "cat": "code",
+   "passed": true,
+   "detail": "got=[1, 4, 9, 16, 25] expect=[1, 4, 9, 16, 25]",
+   "sec": 1.3,
+   "gen_tps": 36.2
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "logic-01",
+   "cat": "logic",
+   "passed": true,
+   "detail": "got='B' expect=B",
+   "sec": 0.5,
+   "gen_tps": 31.9
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "logic-02",
+   "cat": "logic",
+   "passed": true,
+   "detail": "got='C' expect=C",
+   "sec": 0.2,
+   "gen_tps": 32.5
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "logic-03",
+   "cat": "logic",
+   "passed": true,
+   "detail": "got='B' expect=B",
+   "sec": 0.6,
+   "gen_tps": 22.3
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "logic-04",
+   "cat": "logic",
+   "passed": false,
+   "detail": "nums=[5] expect=11",
+   "sec": 0.1,
+   "gen_tps": 28.1
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "logic-05",
+   "cat": "logic",
+   "passed": true,
+   "detail": "got='C' expect=C",
+   "sec": 0.6,
+   "gen_tps": 32.8
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "logic-06",
+   "cat": "logic",
+   "passed": false,
+   "detail": "got='B' expect=C",
+   "sec": 3.1,
+   "gen_tps": 43.2
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "format-01",
+   "cat": "format",
+   "passed": true,
+   "detail": "lines=3/3",
+   "sec": 0.5,
+   "gen_tps": 33.4
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "format-02",
+   "cat": "format",
+   "passed": true,
+   "detail": "year=1147 expect=1147",
+   "sec": 0.6,
+   "gen_tps": 105.0
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "format-03",
+   "cat": "format",
+   "passed": true,
+   "detail": "got=[2, 4, 6, 8, 10] expect=[2, 4, 6, 8, 10]",
+   "sec": 0.4,
+   "gen_tps": 85.8
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "format-04",
+   "cat": "format",
+   "passed": true,
+   "detail": "words=5/5",
+   "sec": 0.5,
+   "gen_tps": 45.3
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "format-05",
+   "cat": "format",
+   "passed": true,
+   "detail": "Голубое",
+   "sec": 0.3,
+   "gen_tps": 39.8
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "russian-01",
+   "cat": "russian",
+   "passed": true,
+   "detail": "**Канберра** (Canberra).",
+   "sec": 0.3,
+   "gen_tps": 77.3
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "russian-02",
+   "cat": "russian",
+   "passed": true,
+   "detail": "missing=[]",
+   "sec": 0.3,
+   "gen_tps": 61.5
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "russian-03",
+   "cat": "russian",
+   "passed": true,
+   "detail": "Корова — слово написано правильно, ошибок нет. 🐄",
+   "sec": 0.5,
+   "gen_tps": 57.9
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "russian-04",
+   "cat": "russian",
+   "passed": true,
+   "detail": "**выражение** Пропущенная буква — **е**.",
+   "sec": 0.4,
+   "gen_tps": 92.4
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "russian-05",
+   "cat": "russian",
+   "passed": true,
+   "detail": "Стремительный",
+   "sec": 0.3,
+   "gen_tps": 58.9
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "needle-01",
+   "cat": "needle",
+   "passed": true,
+   "detail": "Код активации системы: **ZEBRA-42-777**.",
+   "sec": 0.4,
+   "gen_tps": 63.5
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "needle-02",
+   "cat": "needle",
+   "passed": true,
+   "detail": "Номер заказа клиента: **84512X**.",
+   "sec": 0.3,
+   "gen_tps": 63.4
+  },
+  {
+   "model": "Qwen4-35B-A3B-MLX-4bit",
+   "id": "needle-03",
+   "cat": "needle",
+   "passed": true,
+   "detail": "Петрова",
+   "sec": 0.2,
+   "gen_tps": 32.7
+  }
+ ]
+}

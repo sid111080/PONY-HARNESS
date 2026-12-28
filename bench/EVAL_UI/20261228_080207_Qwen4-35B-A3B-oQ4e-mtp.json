@@ -1,0 +1,70 @@
+{
+ "ts": "20261228_080207",
+ "model": "Qwen4-35B-A3B-oQ4e-mtp",
+ "total": 6,
+ "passed": 5,
+ "cats": {
+  "arithmetic": [
+   5,
+   6
+  ]
+ },
+ "avg_tps": 35.1,
+ "partial": false,
+ "results": [
+  {
+   "model": "Qwen4-35B-A3B-oQ4e-mtp",
+   "id": "arithmetic-01",
+   "cat": "arithmetic",
+   "passed": true,
+   "detail": "nums=[391] expect=391",
+   "sec": 0.3,
+   "gen_tps": 19.3
+  },
+  {
+   "model": "Qwen4-35B-A3B-oQ4e-mtp",
+   "id": "arithmetic-02",
+   "cat": "arithmetic",
+   "passed": false,
+   "detail": "nums=[21] expect=33",
+   "sec": 0.2,
+   "gen_tps": 30.1
+  },
+  {
+   "model": "Qwen4-35B-A3B-oQ4e-mtp",
+   "id": "arithmetic-03",
+   "cat": "arithmetic",
+   "passed": true,
+   "detail": "nums=[27] expect=27",
+   "sec": 0.2,
+   "gen_tps": 32.9
+  },
+  {
+   "model": "Qwen4-35B-A3B-oQ4e-mtp",
+   "id": "arithmetic-04",
+   "cat": "arithmetic",
+   "passed": true,
+   "detail": "nums=[25] expect=25",
+   "sec": 0.1,
+   "gen_tps": 36.1
+  },
+  {
+   "model": "Qwen4-35B-A3B-oQ4e-mtp",
+   "id": "arithmetic-05",
+   "cat": "arithmetic",
+   "passed": true,
+   "detail": "nums=[924] expect=924",
+   "sec": 0.1,
+   "gen_tps": 55.1
+  },
+  {
+   "model": "Qwen4-35B-A3B-oQ4e-mtp",
+   "id": "arithmetic-06",
+   "cat": "arithmetic",
+   "passed": true,
+   "detail": "nums=[80] expect=80",
+   "sec": 0.1,
+   "gen_tps": 36.8
+  }
+ ]
+}

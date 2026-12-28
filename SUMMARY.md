@@ -52,7 +52,8 @@ run_shell (песочница sandbox_root); права confirm/deny; MCP stdio-
 
 ## Артефакты
 - `bench/FINDINGS.md` — все замеры (§9 oMLX/пресеты, §10 30 мин, §11 eval качества, §12 E2E,
-  §13 MTP-пресеты, §14 Strata A/B, §15 хозпобочка, §16 субагенты, §21 MTP 2×2, §22 harness 2.0 UI)
+  §13 MTP-пресеты, §14 Strata A/B, §15 хозпобочка, §16 субагенты, §21 MTP 2×2, §22 harness 2.0 UI,
+  §23 eval в UI); `bench/EVAL_UI/` — json-артефакты прогонов eval из UI
 - `bench/STAGE2_RESULTS.md` — префикс-кэш ×170; `bench/EVAL_QUANT*.md/csv` — eval-отчёты; `bench/eval_raw/` — сырые ответы
 - `harness/` + `tests/stage4_test.py` (7/7); `RUNBOOK.md` — запуск/остановка
 
